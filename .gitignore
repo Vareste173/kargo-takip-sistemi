@@ -1,0 +1,16 @@
+# Java / derleme çıktıları
+*.class
+out/
+bin/
+target/
+build/
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+# İşletim sistemi
+.DS_Store
+Thumbs.db
