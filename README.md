@@ -5,9 +5,9 @@ Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirile
 ## Grup Üyeleri
 | Üye | GitHub | Sorumluluk |
 |-----|--------|------------|
-| 1.  |        |            |
-| 2.  |        |            |
-| 3.  |        |            |
+| 1.  |    Medine Gül Enser    |            |
+| 2.  |   Hayrunnisa Sarı     |            |
+| 3.  |     Saliha Esma Sönmezsoy   |            |
 
 ## Özellikler
 - Gönderici ve alıcı bilgilerinin sisteme eklenmesi
