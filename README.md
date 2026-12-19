@@ -1,48 +1,100 @@
 # Kargo Takip ve Yönetim Sistemi
 
-Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, konsol tabanlı bir kargo takip ve yönetim sistemi.
+Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, **konsol tabanlı** bir kargo takip ve yönetim sistemi.
 
 ## Grup Üyeleri
-| Üye | GitHub | Sorumluluk |
-|-----|--------|------------|
-| 1.  |    Medine Gül Enser    |            |
-| 2.  |   Hayrunnisa Sarı     |            |
-| 3.  |     Saliha Esma Sönmezsoy   |            |
+
+| Üye | Ad Soyad | Sorumluluk |
+|-----|----------|------------|
+| 1 | Medine Gül Enser | Kişi sınıfları, müşteri servisi, konum, rol |
+| 2 | Saliha Esma Sönmezsoy | Kargo çekirdeği, depolama, giriş paneli |
+| 3 | Hayrunnisa Sarı | Takip, takip kodu üretimi, hatalar, ana menü |
+
+Ayrıntılı görev listesi: [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md)
 
 ## Özellikler
+
 - Gönderici ve alıcı bilgilerinin sisteme eklenmesi
-- Benzersiz takip numarası ile kargo oluşturma
+- Benzersiz takip numarası ile kargo oluşturma ve gönderiye gönderici, alıcı ve kargo bilgilerinin atanması
 - Takip numarası ile kargo bilgisi ve güncel durum sorgulama
-- Kargo görevlisi tarafından durum/konum güncelleme
+- Kargo görevlisi tarafından kargo durumunun ve konumunun güncellenmesi
 - Kargo hareketlerinin log olarak tutulması ve görüntülenmesi
 
 ## Kullanıcı Rolleri
-- **Kargo görevlisi:** kargo oluşturur, durumu günceller
-- **Gönderici / Alıcı:** yalnızca takip numarası ile bilgi ve hareket geçmişini görür
 
-## UML Sınıf Diyagramı
+Uygulama açılışında rol seçilir.
+
+- **Kargo görevlisi:** Gönderici ve alıcı ekler, kargo oluşturur, kargo durumunu günceller.
+- **Gönderici / Alıcı (müşteri):** Yalnızca takip numarası ile kargo bilgisini ve hareket geçmişini görür.
+
+## Tasarım
+
+Sistem üç modüle ayrılmıştır: **müşteri**, **kargo** ve **takip**. Bunlara konsol arayüzü (**ui**) paketi eklenir.
+
+```
+ui  ->  takip  ->  kargo  ->  musteri
+```
+
+Bağımlılık tek yönlüdür, döngü yoktur. Sınıflar birbirine mümkün olduğunca arayüzler üzerinden bağlanır.
+
+### UML Sınıf Diyagramı
+
 ![UML](docs/uml-sinif-diyagrami.png)
 
+### OOP prensipleri
+
+| Prensip | Projedeki karşılığı |
+|---------|---------------------|
+| Kapsülleme | Alanlar `private final`, erişim getter'larla, kurucuda boş değer kontrolü |
+| Kalıtım | `Kisi` sınıfından `Gonderici`, `Alici` ve `KargoGorevlisi` türer |
+| Çok biçimlilik | `KargoDeposu`, `TakipNoUretici` gibi arayüzler farklı sınıflarla gerçekleştirilebilir (örn. `HashTakipNoUretici`, `BellekKargoDeposu`) |
+| Soyutlama | `Kisi` soyut sınıfı, `MusteriYonetilebilir`, `KargoYonetilebilir`, `KargoSorgulanabilir` arayüzleri |
+
+### SOLID
+
+- **SRP:** Müşteri, kargo ve takip işleri ayrı servislerde (`MusteriServisi`, `KargoServisi`, `TakipServisi`).
+- **OCP:** Yeni bir takip kodu üretim yöntemi, `TakipNoUretici` arayüzü gerçekleştirilerek eklenir, mevcut kod değişmez.
+- **LSP:** `Gonderici`, `Alici` ve `KargoGorevlisi`, `Kisi` yerine kullanılabilir.
+- **ISP:** Sorgulama (`KargoSorgulanabilir`) ve yönetim (`KargoYonetilebilir`, `MusteriYonetilebilir`) ayrı arayüzlerdir. Müşteri yalnızca sorgulayabilir.
+- **DIP:** Servisler somut sınıflara değil arayüzlere (`KargoDeposu`, `TakipNoUretici`) bağlıdır. Nesneler `AnaMenu` içinde kurucuyla bağlanır.
+
 ## Proje Yapısı
+
 ```
 src/main/java/kargo/
-  model/    -> Kisi, Gonderici, Alici, KargoGorevlisi, Kargo, KargoHareketi, Konum, KargoDurumu
-  servis/   -> KargoSistemi, TakipNoUretici, HashTakipNoUretici, TakipGorunumu
-  arayuz/   -> KargoSorgulanabilir, KargoYonetilebilir
-  ui/       -> Konsol menüsü ve Main
+  musteri/   -> Kisi, Gonderici, Alici, MusteriYonetilebilir, MusteriServisi
+  kargo/     -> Kargo, KargoHareketi, KargoDurumu, Konum, KargoGorevlisi,
+                KargoYonetilebilir, KargoServisi, KargoDeposu, BellekKargoDeposu,
+                TakipNoUretici, KargoBulunamadiException, TeslimEdilmisKargoException
+  takip/     -> KargoSorgulanabilir, TakipServisi, TakipGorunumu, HashTakipNoUretici
+  ui/        -> Rol, GirisPaneli, AnaMenu, MusteriPaneli, KargoPaneli, TakipPaneli
 ```
-(Paket dağılımı değişebilir; diyagramla birlikte güncelleyin.)
+
+Java'da paket adı klasör yapısıyla aynı olmalıdır (`package kargo.musteri;` → `src/main/java/kargo/musteri/`).
 
 ## Çalıştırma
+
 ```bash
 mkdir -p out
-javac -d out $(find src -name "*.java")
-java -cp out kargo.ui.Main
+javac -encoding UTF-8 -d out $(find src -name "*.java")
+java -cp out kargo.ui.AnaMenu
 ```
-Gereksinim: JDK 17+ (hazır framework kullanılmaz, yalnızca Java standart kütüphanesi).
+
+Gereksinim: JDK 17+ (hazır framework kullanılmaz, yalnızca Java standart kütüphanesi). Uygulama başlatan `AnaMenu` sınıfı yazıldığında çalışır.
 
 ## Takım Çalışma Kuralları
-- `main` dalına doğrudan push yok; herkes kendi dalında çalışır (`feature/<isim>-<konu>`) ve Pull Request açar.
+
+Ayrıntılar için [`docs/CALISMA_REHBERI.md`](docs/CALISMA_REHBERI.md) dosyasına bakın.
+
+- Görevler Jira'da takip edilir (`KTS-<no>`). Göreve başlarken durumunu **Devam Ediyor**, bitince **Tamamlandı** yapın.
+- `main` dalına doğrudan push yok. Herkes kendi dalında çalışır: `feature/<isim>-KTS-<no>-<konu>` (örnek: `feature/medine-KTS-4-kisi`).
+- Commit mesajları kısa ve anlamlı olmalı, başında Jira numarası bulunmalı (örnek: `KTS-4 Kisi sınıfı eklendi`).
 - Her PR en az bir kişi tarafından incelenir.
-- Commit mesajları kısa ve anlamlı olmalı (örn. `Kargo sınıfına hareketEkle eklendi`).
+- Bir görev başka birinin sınıfına bağlıysa o sınıf `main`'e birleşmeden başlanmaz.
 - Kodu yazan kişi, kodu sunumda açıklayabilmelidir.
+
+## Dokümanlar
+
+- [`docs/CALISMA_REHBERI.md`](docs/CALISMA_REHBERI.md) – çalışma akışı ve kod kuralları
+- [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md) – kim hangi sınıfı yazıyor
+- [`docs/Nesne_dönemprojesi.pdf`](docs/Nesne_dönemprojesi.pdf) – proje bilgilendirme formu
