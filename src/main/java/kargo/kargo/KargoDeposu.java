@@ -6,3 +6,4 @@ public interface KargoDeposu {
 
     Kargo bul(String takipNo);
 }
+
