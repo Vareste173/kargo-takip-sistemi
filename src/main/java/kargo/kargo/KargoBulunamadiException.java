@@ -1,6 +1,6 @@
 package kargo.kargo;
 
-public class KargoBulunamadiException extends Exception {
+public class KargoBulunamadiException extends RuntimeException {
     private final String takipNo;
 
     public KargoBulunamadiException(String takipNo) {
