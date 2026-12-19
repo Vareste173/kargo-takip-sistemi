@@ -31,7 +31,7 @@ public class Kargo {
         this.hareketler.add(ilkHareket);
         this.guncelDurum = ilkHareket.getDurum();
     }
-
+    
     public String getTakipNo() {
         return takipNo;
     }
