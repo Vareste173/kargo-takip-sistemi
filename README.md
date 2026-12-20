@@ -47,22 +47,23 @@ Bağımlılık tek yönlüdür, döngü yoktur. Sınıflar birbirine mümkün ol
 |---------|---------------------|
 | Kapsülleme | Alanlar `private final`, erişim getter'larla, kurucuda boş değer kontrolü |
 | Kalıtım | `Kisi` sınıfından `Gonderici`, `Alici` ve `KargoGorevlisi` türer |
-| Çok biçimlilik | `KargoDeposu`, `TakipNoUretici` gibi arayüzler farklı sınıflarla gerçekleştirilebilir (örn. `HashTakipNoUretici`, `BellekKargoDeposu`) |
+| Çok biçimlilik | `MusteriDeposu`, `KargoDeposu`, `TakipNoUretici` gibi arayüzler farklı sınıflarla gerçekleştirilebilir (örn. `BellekMusteriDeposu`, `BellekKargoDeposu`, `HashTakipNoUretici`) |
 | Soyutlama | `Kisi` soyut sınıfı, `MusteriYonetilebilir`, `KargoYonetilebilir`, `KargoSorgulanabilir` arayüzleri |
 
 ### SOLID
 
-- **SRP:** Müşteri, kargo ve takip işleri ayrı servislerde (`MusteriServisi`, `KargoServisi`, `TakipServisi`).
+- **SRP:** Müşteri, kargo ve takip işleri ayrı servislerde (`MusteriServisi`, `KargoServisi`, `TakipServisi`). Verinin saklanması servislerden ayrı depo sınıflarındadır (`MusteriDeposu`, `KargoDeposu`).
 - **OCP:** Yeni bir takip kodu üretim yöntemi, `TakipNoUretici` arayüzü gerçekleştirilerek eklenir, mevcut kod değişmez.
 - **LSP:** `Gonderici`, `Alici` ve `KargoGorevlisi`, `Kisi` yerine kullanılabilir.
 - **ISP:** Sorgulama (`KargoSorgulanabilir`) ve yönetim (`KargoYonetilebilir`, `MusteriYonetilebilir`) ayrı arayüzlerdir. Müşteri yalnızca sorgulayabilir.
-- **DIP:** Servisler somut sınıflara değil arayüzlere (`KargoDeposu`, `TakipNoUretici`) bağlıdır. Nesneler `AnaMenu` içinde kurucuyla bağlanır.
+- **DIP:** Servisler somut sınıflara değil arayüzlere (`MusteriDeposu`, `KargoDeposu`, `TakipNoUretici`) bağlıdır. Nesneler `AnaMenu` içinde kurucuyla bağlanır.
 
 ## Proje Yapısı
 
 ```
 src/main/java/kargo/
-  musteri/   -> Kisi, Gonderici, Alici, MusteriYonetilebilir, MusteriServisi
+  musteri/   -> Kisi, Gonderici, Alici, MusteriYonetilebilir, MusteriServisi,
+                MusteriDeposu, BellekMusteriDeposu
   kargo/     -> Kargo, KargoHareketi, KargoDurumu, Konum, KargoGorevlisi,
                 KargoYonetilebilir, KargoServisi, KargoDeposu, BellekKargoDeposu,
                 TakipNoUretici, KargoBulunamadiException, TeslimEdilmisKargoException
