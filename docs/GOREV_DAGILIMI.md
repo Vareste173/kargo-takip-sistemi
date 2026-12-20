@@ -1,6 +1,6 @@
 # Görev Dağılımı
 
-Sistem üç modüle ayrılmıştır: **müşteri**, **kargo** ve **takip**. Her üye 9 sınıf yazar ve kendi modülüne ait konsol ekranını (panel) da yapar. Bir üyenin sınıfı başka bir paketin içinde olabilir, paket yapısı üç modül olarak kalır.
+Sistem üç modüle ayrılmıştır: **müşteri**, **kargo** ve **takip**. Üye 1 11, Üye 2 ve Üye 3 9'ar sınıf yazar. Herkes kendi modülüne ait konsol ekranını (panel) da yapar. Bir üyenin sınıfı başka bir paketin içinde olabilir, paket yapısı üç modül olarak kalır.
 
 UML diyagramı: `docs/uml-sinif-diyagrami.png` (Mermaid ile çizilmiştir).
 
@@ -8,7 +8,7 @@ UML diyagramı: `docs/uml-sinif-diyagrami.png` (Mermaid ile çizilmiştir).
 
 | Üye | Ana sorumluluk | Sınıf sayısı |
 |-----|----------------|--------------|
-| Üye 1 | Kişi sınıfları, müşteri servisi, konum, rol | 9 |
+| Üye 1 | Kişi sınıfları, müşteri servisi ve deposu, konum, rol | 11 |
 | Üye 2 | Kargo çekirdeği, depolama, giriş paneli | 9 |
 | Üye 3 | Takip, takip kodu üretimi, hatalar, ana menü | 9 |
 
@@ -28,7 +28,9 @@ Bağımlılık tek yönlüdür, döngü yoktur. `takip`, `kargo` paketindeki ara
 | `Gonderici` | musteri | Gönderici adresi |
 | `Alici` | musteri | Teslim adresi |
 | `MusteriYonetilebilir` (arayüz) | musteri | `gondericiEkle`, `aliciEkle`, `gondericiBul`, `aliciBul` |
-| `MusteriServisi` | musteri | `MusteriYonetilebilir` gerçekleştirimi |
+| `MusteriDeposu` (arayüz) | musteri | `gondericiKaydet`, `aliciKaydet`, `gondericiBul`, `aliciBul` |
+| `BellekMusteriDeposu` | musteri | `Map` ile depolama (telefon numarası anahtar) |
+| `MusteriServisi` | musteri | İş kuralları (aynı telefonla ikinci kayıt yapılamaz), `MusteriYonetilebilir` gerçekleştirimi |
 | `KargoGorevlisi` | kargo | Sicil no ve görev şubesi (`Kisi`'den türer) |
 | `Konum` | kargo | Şehir, ilçe, şube adı |
 | `Rol` (enum) | ui | MUSTERI, GOREVLI |
@@ -83,8 +85,8 @@ Bağımlılık tek yönlüdür, döngü yoktur. `takip`, `kargo` paketindeki ara
 
 ## Tasarım gerekçesi (SOLID)
 
-- **SRP:** Eski `KargoSistemi` sınıfı depolama, kargo yönetimi ve sorgulamayı birlikte yapıyordu. Artık `KargoServisi`, `TakipServisi` ve `MusteriServisi` ayrı ayrı tek bir iş yapar.
+- **SRP:** Eski `KargoSistemi` sınıfı depolama, kargo yönetimi ve sorgulamayı birlikte yapıyordu. Artık `KargoServisi`, `TakipServisi` ve `MusteriServisi` ayrı ayrı tek bir iş yapar. Saklama ise ayrı depo sınıflarındadır (`MusteriDeposu`, `KargoDeposu`).
 - **OCP:** Yeni bir takip kodu üretim yöntemi, `TakipNoUretici` arayüzünü gerçekleştiren yeni bir sınıf eklenerek yapılır. Mevcut kod değişmez.
 - **LSP:** `Gonderici`, `Alici` ve `KargoGorevlisi`, `Kisi` yerine kullanılabilir. Alt sınıflar davranış ezmez, yalnızca alan ekler.
 - **ISP:** Müşteri (`MusteriYonetilebilir`), kargo yönetimi (`KargoYonetilebilir`) ve sorgulama (`KargoSorgulanabilir`) ayrı arayüzlerdir. Müşteri tarafı yalnızca sorgulamayı görür, yönetim metotlarına erişemez.
-- **DIP:** Servisler somut `Map` yerine `KargoDeposu` ve `TakipNoUretici` arayüzlerine bağlıdır. Üç arayüz paneli de servislerin somut sınıfına değil arayüzüne bağlıdır. Nesneler `AnaMenu` içinde kurucuyla birbirine bağlanır, servislerin içinde `new` ile somut sınıf oluşturulmaz.
+- **DIP:** Servisler somut `Map` yerine `MusteriDeposu`, `KargoDeposu` ve `TakipNoUretici` arayüzlerine bağlıdır. Üç arayüz paneli de servislerin somut sınıfına değil arayüzüne bağlıdır. Nesneler `AnaMenu` içinde kurucuyla birbirine bağlanır, servislerin içinde `new` ile somut sınıf oluşturulmaz.
