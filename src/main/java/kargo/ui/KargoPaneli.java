@@ -21,10 +21,12 @@ import kargo.kargo.TeslimEdilmisKargoException;
 import kargo.kargo.KargoBulunamadiException;
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
+import kargo.musteri.MusteriYonetilebilir;
 
 public class KargoPaneli extends JPanel {
 
     private final KargoYonetilebilir kargoYonetimi;
+    private final KargoMusteriKaydedici musteriKaydedici;
     private final KargoGorevlisi gorevli;
 
     private final JTextField gondericiAd = new JTextField();
@@ -42,14 +44,21 @@ public class KargoPaneli extends JPanel {
     private final JTextField subeAdi = new JTextField();
     private final JTextArea aciklama = new JTextArea(3, 20);
 
-    public KargoPaneli(KargoYonetilebilir kargoYonetimi, KargoGorevlisi gorevli) {
+    public KargoPaneli(
+            KargoYonetilebilir kargoYonetimi,
+            MusteriYonetilebilir musteriYonetimi,
+            KargoGorevlisi gorevli) {
         if (kargoYonetimi == null) {
             throw new IllegalArgumentException("Kargo yönetimi boş olamaz.");
+        }
+        if (musteriYonetimi == null) {
+            throw new IllegalArgumentException("Müşteri yönetimi boş olamaz.");
         }
         if (gorevli == null) {
             throw new IllegalArgumentException("Görevli boş olamaz.");
         }
         this.kargoYonetimi = kargoYonetimi;
+        this.musteriKaydedici = new KargoMusteriKaydedici(musteriYonetimi);
         this.gorevli = gorevli;
 
         setLayout(new BorderLayout());
@@ -109,11 +118,11 @@ public class KargoPaneli extends JPanel {
 
     private void kargoOlustur() {
         try {
-            Gonderici gonderici = new Gonderici(
+            Gonderici gonderici = musteriKaydedici.gondericiBulVeyaEkle(
                     gondericiAd.getText(),
                     gondericiTelefon.getText(),
                     gondericiAdres.getText());
-            Alici alici = new Alici(
+            Alici alici = musteriKaydedici.aliciBulVeyaEkle(
                     aliciAd.getText(),
                     aliciTelefon.getText(),
                     aliciAdres.getText());

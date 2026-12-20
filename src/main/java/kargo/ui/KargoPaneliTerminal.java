@@ -8,16 +8,19 @@ import kargo.kargo.Konum;
 import kargo.kargo.TeslimEdilmisKargoException;
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
+import kargo.musteri.MusteriYonetilebilir;
 
 public class KargoPaneliTerminal {
 
     private final Scanner scanner;
     private final KargoYonetilebilir kargoYonetimi;
+    private final KargoMusteriKaydedici musteriKaydedici;
     private final KargoGorevlisi gorevli;
 
     public KargoPaneliTerminal(
             Scanner scanner,
             KargoYonetilebilir kargoYonetimi,
+            MusteriYonetilebilir musteriYonetimi,
             KargoGorevlisi gorevli) {
         if (scanner == null) {
             throw new IllegalArgumentException("Okuyucu boş olamaz.");
@@ -25,11 +28,15 @@ public class KargoPaneliTerminal {
         if (kargoYonetimi == null) {
             throw new IllegalArgumentException("Kargo yönetimi boş olamaz.");
         }
+        if (musteriYonetimi == null) {
+            throw new IllegalArgumentException("Müşteri yönetimi boş olamaz.");
+        }
         if (gorevli == null) {
             throw new IllegalArgumentException("Görevli boş olamaz.");
         }
         this.scanner = scanner;
         this.kargoYonetimi = kargoYonetimi;
+        this.musteriKaydedici = new KargoMusteriKaydedici(musteriYonetimi);
         this.gorevli = gorevli;
     }
 
@@ -59,11 +66,11 @@ public class KargoPaneliTerminal {
 
     private void kargoOlustur() {
         try {
-            Gonderici gonderici = new Gonderici(
+            Gonderici gonderici = musteriKaydedici.gondericiBulVeyaEkle(
                     oku("Gönderici ad soyad: "),
                     oku("Gönderici telefon: "),
                     oku("Gönderici adres: "));
-            Alici alici = new Alici(
+            Alici alici = musteriKaydedici.aliciBulVeyaEkle(
                     oku("Alıcı ad soyad: "),
                     oku("Alıcı telefon: "),
                     oku("Alıcı adres: "));
