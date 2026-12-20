@@ -71,7 +71,7 @@ Jira numarası, bilet başlığındaki numarayla eşleşir (örnek: `KTS-5` = "1
 | KTS-7 | 1.4 `KargoGorevlisi` | KTS-4, KTS-6 |
 | KTS-8 | 1.5 `MusteriYonetilebilir` arayüzü | KTS-5 |
 | KTS-9 | 1.6 `Rol` enum | – |
-| KTS-35 | 2.1a `MusteriDeposu` arayüzü ve `BellekMusteriDeposu` | KTS-5 |
+| KTS-36 | 2.1a `MusteriDeposu` arayüzü ve `BellekMusteriDeposu` | KTS-5 |
 | KTS-19 | 2.1 `MusteriServisi` | KTS-8, KTS-36 |
 | KTS-24 | 3.1 `MusteriPaneli` | KTS-19 |
 | KTS-29 | 4.1 Müşteri ve kişi sınıfları testleri | KTS-19 |
