@@ -56,6 +56,7 @@ public class KargoServisi implements KargoYonetilebilir {
         if (takipNo == null || takipNo.isBlank()) {
             throw new IllegalArgumentException("Takip numarası boş olamaz.");
         }
+        String temizTakipNo = takipNo.trim();
         if (yeniDurum == null) {
             throw new IllegalArgumentException("Yeni durum boş olamaz.");
         }
@@ -66,12 +67,12 @@ public class KargoServisi implements KargoYonetilebilir {
             throw new IllegalArgumentException("Görevli boş olamaz.");
         }
 
-        Kargo kargo = kargoDeposu.bul(takipNo);
+        Kargo kargo = kargoDeposu.bul(temizTakipNo);
         if (kargo == null) {
-            throw new KargoBulunamadiException(takipNo);
+            throw new KargoBulunamadiException(temizTakipNo);
         }
         if (kargo.getGuncelDurum() == KargoDurumu.TESLIM_EDILDI) {
-            throw new TeslimEdilmisKargoException(takipNo);
+            throw new TeslimEdilmisKargoException(temizTakipNo);
         }
 
         KargoHareketi hareket = new KargoHareketi(
