@@ -1,24 +1,20 @@
 package kargo.ui;
 
-import java.awt.GridLayout;
+import java.nio.file.Path;
 
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JOptionPane;
-import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
-import kargo.kargo.BellekKargoDeposu;
+import kargo.kargo.DagitimGorevlisi;
+import kargo.kargo.DosyaKargoDeposu;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
-import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.KargoYonetilebilir;
-import kargo.kargo.Konum;
 import kargo.kargo.TakipNoUretici;
-import kargo.musteri.BellekMusteriDeposu;
+import kargo.musteri.DosyaMusteriDeposu;
 import kargo.musteri.MusteriServisi;
 import kargo.musteri.MusteriYonetilebilir;
 import kargo.takip.HashTakipNoUretici;
@@ -50,11 +46,17 @@ public class AnaPencere extends JFrame {
         }
 
         JTabbedPane sekmeler = new JTabbedPane();
-        if (rol == Rol.GOREVLI) {
+        if (gorevli instanceof DagitimGorevlisi) {
+            sekmeler.addTab("Dağıtım Kargoları", new DagitimPaneli(kargoServisi, gorevli));
+        } else if (rol == Rol.GOREVLI) {
             sekmeler.addTab("Müşteri İşlemleri", new MusteriPaneliSwing(musteriServisi));
             sekmeler.addTab("Kargo İşlemleri", new KargoPaneli(kargoServisi, musteriServisi, gorevli));
         }
-        sekmeler.addTab("Kargo Takip", new TakipPaneliSwing(takipServisi));
+        if (!(gorevli instanceof DagitimGorevlisi)) {
+            sekmeler.addTab(
+                    "Kargo Takip",
+                    new TakipPaneliSwing(takipServisi, rol == Rol.MUSTERI));
+        }
 
         add(sekmeler);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
@@ -67,9 +69,13 @@ public class AnaPencere extends JFrame {
     }
 
     private static void baslat() {
-        KargoDeposu kargoDeposu = new BellekKargoDeposu();
+        Path veriKlasoru = Path.of(
+                System.getProperty("user.home"), ".kargo-takip-sistemi");
+        KargoDeposu kargoDeposu = new DosyaKargoDeposu(
+                veriKlasoru.resolve("kargolar.dat"));
         TakipNoUretici uretici = new HashTakipNoUretici();
-        MusteriYonetilebilir musteriServisi = new MusteriServisi(new BellekMusteriDeposu());
+        MusteriYonetilebilir musteriServisi = new MusteriServisi(
+                new DosyaMusteriDeposu(veriKlasoru.resolve("musteriler.dat")));
         KargoYonetilebilir kargoServisi = new KargoServisi(kargoDeposu, uretici);
         KargoSorgulanabilir takipServisi = new TakipServisi(kargoDeposu);
 
@@ -80,7 +86,9 @@ public class AnaPencere extends JFrame {
 
         KargoGorevlisi gorevli = null;
         if (rol == Rol.GOREVLI) {
-            gorevli = gorevliBilgisiAl();
+            gorevli = GorevliGirisPaneli.girisYap(
+                    new DosyaGorevliHesapDeposu(
+                            veriKlasoru.resolve("gorevli-hesaplar.dat")));
             if (gorevli == null) {
                 return;
             }
@@ -111,52 +119,4 @@ public class AnaPencere extends JFrame {
         return null;
     }
 
-    /** Görevli bilgilerini form diyaloğundan alır. İptal edilirse null döner. */
-    private static KargoGorevlisi gorevliBilgisiAl() {
-        JTextField adSoyad = new JTextField(15);
-        JTextField telefon = new JTextField(15);
-        JTextField sicilNo = new JTextField(15);
-        JTextField sehir = new JTextField(15);
-        JTextField ilce = new JTextField(15);
-        JTextField subeAdi = new JTextField(15);
-
-        JPanel form = new JPanel(new GridLayout(0, 2, 6, 6));
-        form.add(new JLabel("Ad soyad:"));
-        form.add(adSoyad);
-        form.add(new JLabel("Telefon:"));
-        form.add(telefon);
-        form.add(new JLabel("Sicil no:"));
-        form.add(sicilNo);
-        form.add(new JLabel("Şehir:"));
-        form.add(sehir);
-        form.add(new JLabel("İlçe:"));
-        form.add(ilce);
-        form.add(new JLabel("Şube adı:"));
-        form.add(subeAdi);
-
-        while (true) {
-            int sonuc = JOptionPane.showConfirmDialog(
-                    null,
-                    form,
-                    "Görevli Bilgileri",
-                    JOptionPane.OK_CANCEL_OPTION,
-                    JOptionPane.PLAIN_MESSAGE);
-            if (sonuc != JOptionPane.OK_OPTION) {
-                return null;
-            }
-            try {
-                return new SubeGorevlisi(
-                        adSoyad.getText(),
-                        telefon.getText(),
-                        sicilNo.getText(),
-                        new Konum(sehir.getText(), ilce.getText(), subeAdi.getText()));
-            } catch (IllegalArgumentException e) {
-                JOptionPane.showMessageDialog(
-                        null,
-                        e.getMessage(),
-                        "Hata",
-                        JOptionPane.ERROR_MESSAGE);
-            }
-        }
-    }
 }

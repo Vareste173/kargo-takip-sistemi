@@ -29,6 +29,7 @@ public class TakipServisi implements KargoSorgulanabilir {
                 kargo.getGonderici().getAdSoyad(),
                 kargo.getAlici().getAdSoyad(),
                 kargo.getGuncelDurum(),
+                kargo.teslimKoduGonderildiMi() ? kargo.getTeslimKodu() : null,
                 kargo.getHareketler());
     }
 }

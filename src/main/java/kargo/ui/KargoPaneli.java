@@ -38,7 +38,7 @@ public class KargoPaneli extends JPanel {
 
     private final JTextField takipNo = new JTextField();
     private final JComboBox<KargoDurumu> yeniDurum =
-            new JComboBox<>(KargoDurumu.values());
+            new JComboBox<>(KargoDurumu.guncellenebilirDurumlar());
     private final JTextField sehir = new JTextField();
     private final JTextField ilce = new JTextField();
     private final JTextField subeAdi = new JTextField();
@@ -129,7 +129,8 @@ public class KargoPaneli extends JPanel {
             String takipNumarasi = kargoYonetimi.kargoOlustur(gonderici, alici, gorevli);
             JOptionPane.showMessageDialog(
                     this,
-                    "Kargo oluşturuldu. Takip numarası: " + takipNumarasi,
+                    "Kargo oluşturuldu.\nTakip numarası: " + takipNumarasi
+                            + "\nTeslim kodu dağıtım görevlisi tarafından gönderilecek.",
                     "Başarılı",
                     JOptionPane.INFORMATION_MESSAGE);
             olusturmaAlanlariniTemizle();
@@ -174,7 +175,7 @@ public class KargoPaneli extends JPanel {
 
     private void guncellemeAlanlariniTemizle() {
         takipNo.setText("");
-        yeniDurum.setSelectedItem(KargoDurumu.KAYIT_ALINDI);
+        yeniDurum.setSelectedIndex(0);
         sehir.setText("");
         ilce.setText("");
         subeAdi.setText("");

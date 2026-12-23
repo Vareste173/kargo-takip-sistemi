@@ -1,6 +1,7 @@
 package kargo.kargo;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class BellekKargoDeposu implements KargoDeposu {
@@ -18,5 +19,10 @@ public class BellekKargoDeposu implements KargoDeposu {
     @Override
     public Kargo bul(String takipNo) {
         return kargolar.get(takipNo);
+    }
+
+    @Override
+    public List<Kargo> tumunuGetir() {
+        return List.copyOf(kargolar.values());
     }
 }

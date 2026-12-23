@@ -1,12 +1,16 @@
 package kargo.kargo;
 
+import java.io.Serializable;
+
 import kargo.musteri.Kisi;
 
 /**
  * Tüm görevlilerin ortak üst sınıfı. Ortak alanlar (ad soyad, telefon, sicil no)
  * burada tutulur, türe özel davranışlar alt sınıflarda tanımlanır.
  */
-public abstract class KargoGorevlisi extends Kisi {
+public abstract class KargoGorevlisi extends Kisi implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private final String sicilNo;
 

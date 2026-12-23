@@ -33,15 +33,21 @@ public class TakipPaneliSwing extends JPanel {
             DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
 
     private final transient KargoSorgulanabilir sorgu;
+    private final boolean teslimKoduGoster;
     private final JTextField takipNoAlani = new JTextField(20);
     private final JTextArea sonuc = new JTextArea(12, 40);
     private final JLabel durumEtiketi = new JLabel(" ");
 
     public TakipPaneliSwing(KargoSorgulanabilir sorgu) {
+        this(sorgu, false);
+    }
+
+    public TakipPaneliSwing(KargoSorgulanabilir sorgu, boolean teslimKoduGoster) {
         if (sorgu == null) {
             throw new IllegalArgumentException("Sorgu servisi boş olamaz.");
         }
         this.sorgu = sorgu;
+        this.teslimKoduGoster = teslimKoduGoster;
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -105,6 +111,9 @@ public class TakipPaneliSwing extends JPanel {
         sb.append("Gönderici     : ").append(gorunum.getGondericiAdi()).append("\n");
         sb.append("Alıcı         : ").append(gorunum.getAliciAdi()).append("\n");
         sb.append("Güncel durum  : ").append(gorunum.getGuncelDurum()).append("\n");
+        if (teslimKoduGoster && gorunum.getTeslimKodu() != null) {
+            sb.append("Teslim kodu   : ").append(gorunum.getTeslimKodu()).append("\n");
+        }
         sb.append("\nHareket geçmişi:\n");
 
         for (KargoHareketi hareket : gorunum.getHareketGecmisi()) {

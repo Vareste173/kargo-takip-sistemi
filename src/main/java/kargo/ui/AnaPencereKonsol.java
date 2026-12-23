@@ -1,16 +1,16 @@
 package kargo.ui;
 
+import java.nio.file.Path;
 import java.util.Scanner;
 
-import kargo.kargo.BellekKargoDeposu;
+import kargo.kargo.DagitimGorevlisi;
+import kargo.kargo.DosyaKargoDeposu;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
-import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.KargoYonetilebilir;
-import kargo.kargo.Konum;
 import kargo.kargo.TakipNoUretici;
-import kargo.musteri.BellekMusteriDeposu;
+import kargo.musteri.DosyaMusteriDeposu;
 import kargo.musteri.MusteriServisi;
 import kargo.musteri.MusteriYonetilebilir;
 import kargo.takip.HashTakipNoUretici;
@@ -27,6 +27,7 @@ public class AnaPencereKonsol {
     private final Rol rol;
     private final MusteriPaneli musteriPaneli;
     private final KargoPaneliTerminal kargoPaneli;
+    private final DagitimPaneliTerminal dagitimPaneli;
     private final TakipPaneli takipPaneli;
 
     public AnaPencereKonsol(
@@ -45,24 +46,36 @@ public class AnaPencereKonsol {
         }
         this.scanner = scanner;
         this.rol = rol;
-        this.takipPaneli = new TakipPaneli(scanner, takipServisi);
-        if (rol == Rol.GOREVLI) {
+        this.takipPaneli = new TakipPaneli(
+                scanner, takipServisi, rol == Rol.MUSTERI);
+        if (gorevli instanceof DagitimGorevlisi) {
+            this.musteriPaneli = null;
+            this.kargoPaneli = null;
+            this.dagitimPaneli = new DagitimPaneliTerminal(
+                    scanner, kargoServisi, gorevli);
+        } else if (rol == Rol.GOREVLI) {
             this.musteriPaneli = new MusteriPaneli(scanner, musteriServisi);
             this.kargoPaneli = new KargoPaneliTerminal(scanner, kargoServisi, musteriServisi, gorevli);
+            this.dagitimPaneli = null;
         } else {
             this.musteriPaneli = null;
             this.kargoPaneli = null;
+            this.dagitimPaneli = null;
         }
     }
 
     public void calistir() {
         while (true) {
             System.out.println("=== Kargo Takip Sistemi ===");
-            if (rol == Rol.GOREVLI) {
+            if (dagitimPaneli != null) {
+                System.out.println("1. Dağıtım kargoları");
+            } else if (rol == Rol.GOREVLI) {
                 System.out.println("1. Müşteri işlemleri");
                 System.out.println("2. Kargo işlemleri");
             }
-            System.out.println("3. Kargo takip");
+            if (dagitimPaneli == null) {
+                System.out.println("3. Kargo takip");
+            }
             System.out.println("0. Çıkış");
             System.out.print("Seçiminiz: ");
 
@@ -73,11 +86,13 @@ public class AnaPencereKonsol {
 
             if ("0".equals(secim)) {
                 return;
+            } else if ("1".equals(secim) && dagitimPaneli != null) {
+                dagitimPaneli.calistir();
             } else if ("1".equals(secim) && rol == Rol.GOREVLI) {
                 musteriPaneli.calistir();
             } else if ("2".equals(secim) && rol == Rol.GOREVLI) {
                 kargoPaneli.calistir();
-            } else if ("3".equals(secim)) {
+            } else if ("3".equals(secim) && dagitimPaneli == null) {
                 takipPaneli.calistir();
             } else {
                 System.out.println("Geçersiz seçim. Lütfen menüdeki numaralardan birini girin.");
@@ -89,9 +104,13 @@ public class AnaPencereKonsol {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        KargoDeposu kargoDeposu = new BellekKargoDeposu();
+        Path veriKlasoru = Path.of(
+                System.getProperty("user.home"), ".kargo-takip-sistemi");
+        KargoDeposu kargoDeposu = new DosyaKargoDeposu(
+                veriKlasoru.resolve("kargolar.dat"));
         TakipNoUretici uretici = new HashTakipNoUretici();
-        MusteriYonetilebilir musteriServisi = new MusteriServisi(new BellekMusteriDeposu());
+        MusteriYonetilebilir musteriServisi = new MusteriServisi(
+                new DosyaMusteriDeposu(veriKlasoru.resolve("musteriler.dat")));
         KargoYonetilebilir kargoServisi = new KargoServisi(kargoDeposu, uretici);
         KargoSorgulanabilir takipServisi = new TakipServisi(kargoDeposu);
 
@@ -99,7 +118,10 @@ public class AnaPencereKonsol {
 
         KargoGorevlisi gorevli = null;
         if (rol == Rol.GOREVLI) {
-            gorevli = gorevliBilgisiAl(scanner);
+            gorevli = GorevliGirisPaneliKonsol.girisYap(
+                    scanner,
+                    new DosyaGorevliHesapDeposu(
+                            veriKlasoru.resolve("gorevli-hesaplar.dat")));
             if (gorevli == null) {
                 return;
             }
@@ -109,29 +131,4 @@ public class AnaPencereKonsol {
                 .calistir();
     }
 
-    private static KargoGorevlisi gorevliBilgisiAl(Scanner scanner) {
-        System.out.println("--- Görevli Bilgileri ---");
-        while (true) {
-            String adSoyad = oku(scanner, "Ad soyad: ");
-            String telefon = oku(scanner, "Telefon: ");
-            String sicilNo = oku(scanner, "Sicil no: ");
-            String sehir = oku(scanner, "Şehir: ");
-            String ilce = oku(scanner, "İlçe: ");
-            String subeAdi = oku(scanner, "Şube adı: ");
-            if (adSoyad == null || telefon == null || sicilNo == null
-                    || sehir == null || ilce == null || subeAdi == null) {
-                return null;
-            }
-            try {
-                return new SubeGorevlisi(adSoyad, telefon, sicilNo, new Konum(sehir, ilce, subeAdi));
-            } catch (IllegalArgumentException e) {
-                System.out.println("Hata: " + e.getMessage() + " Lütfen tekrar girin.");
-            }
-        }
-    }
-
-    private static String oku(Scanner scanner, String soru) {
-        System.out.print(soru);
-        return scanner.hasNextLine() ? scanner.nextLine() : null;
-    }
 }

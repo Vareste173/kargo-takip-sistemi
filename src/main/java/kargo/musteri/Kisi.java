@@ -1,9 +1,13 @@
 package kargo.musteri;
 
+import java.io.Serializable;
+
 /**
  * Sistemdeki tüm kişilerin (gönderici, alıcı, kargo görevlisi) ortak üst sınıfı.
  */
-public abstract class Kisi {
+public abstract class Kisi implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private final String adSoyad;
     private final String telefon;
