@@ -1,6 +1,10 @@
 package kargo.kargo;
 
-public class Konum {
+import java.io.Serializable;
+
+public class Konum implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private final String sehir;
     private final String ilce;

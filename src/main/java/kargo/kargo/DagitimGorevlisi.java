@@ -3,6 +3,8 @@ package kargo.kargo;
 /** Bir şubeye bağlı olarak dağıtım yapan görevli. */
 public class DagitimGorevlisi extends KargoGorevlisi {
 
+    private static final long serialVersionUID = 1L;
+
     private final Konum bagliSube;
 
     public DagitimGorevlisi(String adSoyad, String telefon, String sicilNo, Konum bagliSube) {

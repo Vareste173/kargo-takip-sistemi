@@ -78,6 +78,7 @@ public class KargoPaneliTerminal {
             String takipNo = kargoYonetimi.kargoOlustur(gonderici, alici, gorevli);
             System.out.println("Kargo oluşturuldu.");
             System.out.println("Takip numarası: " + takipNo);
+            System.out.println("Teslim kodu dağıtım görevlisi tarafından gönderilecek.");
         } catch (RuntimeException e) {
             System.out.println("Hata: " + e.getMessage());
         }
@@ -110,7 +111,7 @@ public class KargoPaneliTerminal {
     private KargoDurumu durumOku() {
         while (true) {
             System.out.println("Yeni durum:");
-            KargoDurumu[] durumlar = KargoDurumu.values();
+            KargoDurumu[] durumlar = KargoDurumu.guncellenebilirDurumlar();
             for (int i = 0; i < durumlar.length; i++) {
                 System.out.println((i + 1) + ". " + durumlar[i]);
             }

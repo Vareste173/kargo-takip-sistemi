@@ -1,14 +1,14 @@
 # Kargo Takip ve Yönetim Sistemi
 
-Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, **Swing pencere arayüzlü** (ve konsol sürümü de bulunan) bir kargo takip ve yönetim sistemi.
+Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, **konsol tabanlı** bir kargo takip ve yönetim sistemi.
 
 ## Grup Üyeleri
 
 | Üye | Ad Soyad | Sorumluluk |
 |-----|----------|------------|
 | 1 | Medine Gül Enser | Kişi sınıfları, müşteri servisi, konum, rol |
-| 2 | Saliha Esma Sönmezsoy | Kargo çekirdeği, depolama, kargo paneli |
-| 3 | Hayrunnisa Sarı | Takip, takip kodu üretimi, hatalar, ana pencere |
+| 2 | Saliha Esma Sönmezsoy | Kargo çekirdeği, depolama, giriş paneli |
+| 3 | Hayrunnisa Sarı | Takip, takip kodu üretimi, hatalar, ana menü |
 
 Ayrıntılı görev listesi: [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md)
 
@@ -19,17 +19,22 @@ Ayrıntılı görev listesi: [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md)
 - Takip numarası ile kargo bilgisi ve güncel durum sorgulama
 - Kargo görevlisi tarafından kargo durumunun ve konumunun güncellenmesi
 - Kargo hareketlerinin log olarak tutulması ve görüntülenmesi
+- Görevli kayıt/giriş ekranı ve şube/dağıtım görevlisi seçimi
+- Kargo, müşteri ve görevli hesaplarının Swing/konsol kapanınca da kalıcı tutulması
+- Dağıtım görevlisine yalnızca atanmış dağıtım kargolarının gösterilmesi
+- Dört haneli teslim koduyla teslim doğrulama ve teslim edilemedi akışı
 
 ## Kullanıcı Rolleri
 
 Uygulama açılışında rol seçilir.
 
-- **Kargo görevlisi:** Gönderici ve alıcı ekler, kargo oluşturur, kargo durumunu günceller.
+- **Şube görevlisi:** Müşteri kaydı arar, kargo oluşturur ve kargo durumunu günceller.
+- **Dağıtım görevlisi:** Kendisine atanmış dağıtım kargolarını görür, teslim kodunu doğrular veya kargoyu şubeye döndürür.
 - **Gönderici / Alıcı (müşteri):** Yalnızca takip numarası ile kargo bilgisini ve hareket geçmişini görür.
 
 ## Tasarım
 
-Sistem üç modüle ayrılmıştır: **müşteri**, **kargo** ve **takip**. Bunlara arayüz (**ui**) paketi eklenir. Arayüz iki biçimde sunulur: **Swing pencere** (ana sürüm) ve **konsol** (yedek sürüm). İkisi de aynı servisleri kullanır.
+Sistem üç modüle ayrılmıştır: **müşteri**, **kargo** ve **takip**. Bunlara konsol arayüzü (**ui**) paketi eklenir.
 
 ```
 ui  ->  takip  ->  kargo  ->  musteri
@@ -56,7 +61,7 @@ Bağımlılık tek yönlüdür, döngü yoktur. Sınıflar birbirine mümkün ol
 - **OCP:** Yeni bir takip kodu üretim yöntemi, `TakipNoUretici` arayüzü gerçekleştirilerek eklenir, mevcut kod değişmez.
 - **LSP:** `Gonderici`, `Alici` ve `KargoGorevlisi`, `Kisi` yerine kullanılabilir.
 - **ISP:** Sorgulama (`KargoSorgulanabilir`) ve yönetim (`KargoYonetilebilir`, `MusteriYonetilebilir`) ayrı arayüzlerdir. Müşteri yalnızca sorgulayabilir.
-- **DIP:** Servisler somut sınıflara değil arayüzlere (`MusteriDeposu`, `KargoDeposu`, `TakipNoUretici`) bağlıdır. Somut sınıflar yalnızca `AnaPencere` (Swing) ve `AnaPencereKonsol` (konsol) içinde `new` ile oluşturulup kurucuyla bağlanır.
+- **DIP:** Servisler somut sınıflara değil arayüzlere (`MusteriDeposu`, `KargoDeposu`, `TakipNoUretici`) bağlıdır. Nesneler `AnaMenu` içinde kurucuyla bağlanır.
 
 ## Proje Yapısı
 
@@ -68,54 +73,20 @@ src/main/java/kargo/
                 KargoYonetilebilir, KargoServisi, KargoDeposu, BellekKargoDeposu,
                 TakipNoUretici, KargoBulunamadiException, TeslimEdilmisKargoException
   takip/     -> KargoSorgulanabilir, TakipServisi, TakipGorunumu, HashTakipNoUretici
-  ui/        -> Rol, AnaPencere, MusteriPaneliSwing, KargoPaneli, KargoMusteriKaydedici,
-                TakipPaneliSwing                                  (Swing arayüz)
-                AnaPencereKonsol, GirisPaneli, MusteriPaneli,
-                KargoPaneliTerminal, TakipPaneli                  (konsol arayüz)
-src/test/java/kargo/
-  kargo/, musteri/, takip/, ui/ -> düz `main` test sınıfları
+  ui/        -> Rol, GirisPaneli, AnaMenu, MusteriPaneli, KargoPaneli, TakipPaneli
 ```
 
 Java'da paket adı klasör yapısıyla aynı olmalıdır (`package kargo.musteri;` → `src/main/java/kargo/musteri/`).
 
 ## Çalıştırma
 
-Komutlar proje kök klasöründen çalıştırılır.
-
 ```bash
 mkdir -p out
-javac -encoding UTF-8 -d out $(find src/main -name "*.java")
+javac -encoding UTF-8 -d out $(find src -name "*.java")
+java -cp out kargo.ui.AnaMenu
 ```
 
-**Pencere (Swing) sürümü:**
-
-```bash
-java -cp out kargo.ui.AnaPencere
-```
-
-**Konsol sürümü:**
-
-```bash
-java -cp out kargo.ui.AnaPencereKonsol
-```
-
-Windows PowerShell'de `find` çalışmaz, tek dosya verip `-sourcepath` kullanın:
-
-```powershell
-javac -encoding UTF-8 -d out -sourcepath src/main/java src/main/java/kargo/ui/AnaPencere.java
-java -cp out kargo.ui.AnaPencere
-```
-
-Konsol sürümü için son iki komutta `AnaPencere` yerine `AnaPencereKonsol` yazılır.
-
-**Testler** (örnek):
-
-```powershell
-javac -encoding UTF-8 -d out -sourcepath src/main/java src/test/java/kargo/musteri/MusteriServisiTest.java
-java -cp out kargo.musteri.MusteriServisiTest
-```
-
-Gereksinim: JDK 17+ (hazır framework kullanılmaz, yalnızca Java standart kütüphanesi; Swing JDK ile birlikte gelir).
+Gereksinim: JDK 17+ (hazır framework kullanılmaz, yalnızca Java standart kütüphanesi). Uygulama başlatan `AnaMenu` sınıfı yazıldığında çalışır.
 
 ## Takım Çalışma Kuralları
 

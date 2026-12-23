@@ -1,20 +1,34 @@
 package kargo.kargo;
-
+/* Kargo sınıfı, kargo bilgilerini ve hareketlerini saklar. */
+import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
 
-public class Kargo {
+public class Kargo implements Serializable {
+    /* Kargo sınıfı, kargo bilgilerini ve hareketlerini saklar. */
+    private static final long serialVersionUID = 1L;
 
     private final String takipNo;
+    private String teslimKodu;
+    private boolean teslimKoduGonderildi;
     private final Gonderici gonderici;
     private final Alici alici;
     private final List<KargoHareketi> hareketler;
     private KargoDurumu guncelDurum;
 
     public Kargo(String takipNo, Gonderici gonderici, Alici alici, KargoHareketi ilkHareket) {
+        this(takipNo, gonderici, alici, ilkHareket, "0000");
+    }
+
+    public Kargo(
+            String takipNo,
+            Gonderici gonderici,
+            Alici alici,
+            KargoHareketi ilkHareket,
+            String teslimKodu) {
         this.takipNo = zorunlu(takipNo, "Takip numarası");
         if (gonderici == null) {
             throw new IllegalArgumentException("Gönderici boş olamaz.");
@@ -27,6 +41,8 @@ public class Kargo {
         }
         this.gonderici = gonderici;
         this.alici = alici;
+        this.teslimKodu = teslimKodu(teslimKodu);
+        this.teslimKoduGonderildi = false;
         this.hareketler = new ArrayList<>();
         this.hareketler.add(ilkHareket);
         this.guncelDurum = ilkHareket.getDurum();
@@ -34,6 +50,19 @@ public class Kargo {
     
     public String getTakipNo() {
         return takipNo;
+    }
+
+    public String getTeslimKodu() {
+        return teslimKodu;
+    }
+
+    public boolean teslimKoduGonderildiMi() {
+        return teslimKoduGonderildi;
+    }
+
+    public void teslimKoduAta(String teslimKodu) {
+        this.teslimKodu = teslimKodu(teslimKodu);
+        this.teslimKoduGonderildi = true;
     }
 
     public Gonderici getGonderici() {
@@ -76,5 +105,15 @@ public class Kargo {
             throw new IllegalArgumentException(alanAdi + " boş olamaz.");
         }
         return deger.trim();
+    }
+
+    private static String teslimKodu(String deger) {
+        if (deger == null) {
+            return null;
+        }
+        if (!deger.matches("\\d{4}")) {
+            throw new IllegalArgumentException("Teslim kodu dört haneli olmalıdır.");
+        }
+        return deger;
     }
 }

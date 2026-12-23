@@ -1,8 +1,11 @@
 package kargo.kargo;
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 
-public class KargoHareketi {
+public class KargoHareketi implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     private final LocalDateTime zaman;
     private final KargoDurumu durum;

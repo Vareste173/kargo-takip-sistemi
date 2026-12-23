@@ -22,7 +22,7 @@ import kargo.musteri.Gonderici;
 import kargo.musteri.MusteriYonetilebilir;
 
 /**
- * Kargo görevlisinin gönderici ve alıcı eklediği, aradığı pencere paneli.
+ * Kargo görevlisinin gönderici veya alıcı kaydı aradığı pencere paneli.
  * İş kurallarını bilmez, yalnızca {@link MusteriYonetilebilir} arayüzünü kullanır.
  */
 public class MusteriPaneliSwing extends JPanel {
@@ -43,53 +43,8 @@ public class MusteriPaneliSwing extends JPanel {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        JTabbedPane sekmeler = new JTabbedPane();
-        sekmeler.addTab("Gönderici Ekle", gondericiEklePaneli());
-        sekmeler.addTab("Alıcı Ekle", aliciEklePaneli());
-        sekmeler.addTab("Kayıt Ara", aramaPaneli());
-
-        add(sekmeler, BorderLayout.CENTER);
+        add(aramaPaneli(), BorderLayout.CENTER);
         add(durumEtiketi, BorderLayout.SOUTH);
-    }
-
-    private JPanel gondericiEklePaneli() {
-        JPanel form = new JPanel(new GridBagLayout());
-        JTextField adSoyad = alanEkle(form, "Ad soyad", 0);
-        JTextField telefon = alanEkle(form, "Telefon", 1);
-        JTextField adres = alanEkle(form, "Adres", 2);
-
-        JButton ekle = new JButton("Gönderici Ekle");
-        ekle.addActionListener(e -> {
-            try {
-                Gonderici g = yonetim.gondericiEkle(adSoyad.getText(), telefon.getText(), adres.getText());
-                basari("Gönderici eklendi: " + g.getAdSoyad() + " (" + g.getTelefon() + ")");
-                temizle(adSoyad, telefon, adres);
-            } catch (IllegalArgumentException ex) {
-                hata(ex.getMessage());
-            }
-        });
-        butonEkle(form, ekle, 3);
-        return form;
-    }
-
-    private JPanel aliciEklePaneli() {
-        JPanel form = new JPanel(new GridBagLayout());
-        JTextField adSoyad = alanEkle(form, "Ad soyad", 0);
-        JTextField telefon = alanEkle(form, "Telefon", 1);
-        JTextField teslimAdresi = alanEkle(form, "Teslim adresi", 2);
-
-        JButton ekle = new JButton("Alıcı Ekle");
-        ekle.addActionListener(e -> {
-            try {
-                Alici a = yonetim.aliciEkle(adSoyad.getText(), telefon.getText(), teslimAdresi.getText());
-                basari("Alıcı eklendi: " + a.getAdSoyad() + " (" + a.getTelefon() + ")");
-                temizle(adSoyad, telefon, teslimAdresi);
-            } catch (IllegalArgumentException ex) {
-                hata(ex.getMessage());
-            }
-        });
-        butonEkle(form, ekle, 3);
-        return form;
     }
 
     private JPanel aramaPaneli() {
@@ -165,12 +120,6 @@ public class MusteriPaneliSwing extends JPanel {
         c.gridy = satir;
         c.anchor = GridBagConstraints.WEST;
         form.add(buton, c);
-    }
-
-    private void temizle(JTextField... alanlar) {
-        for (JTextField alan : alanlar) {
-            alan.setText("");
-        }
     }
 
     private void basari(String mesaj) {

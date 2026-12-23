@@ -8,7 +8,7 @@ import kargo.musteri.Gonderici;
 import kargo.musteri.MusteriYonetilebilir;
 
 /**
- * Kargo görevlisinin gönderici ve alıcı eklediği, aradığı konsol ekranı.
+ * Kargo görevlisinin gönderici veya alıcı kaydı aradığı konsol ekranı.
  */
 public class MusteriPaneli {
 
@@ -25,11 +25,9 @@ public class MusteriPaneli {
 
     public void calistir() {
         while (true) {
-            System.out.println("--- Gönderici / Alıcı İşlemleri ---");
-            System.out.println("1. Gönderici ekle");
-            System.out.println("2. Alıcı ekle");
-            System.out.println("3. Gönderici ara");
-            System.out.println("4. Alıcı ara");
+            System.out.println("--- Kayıt Ara ---");
+            System.out.println("1. Gönderici ara");
+            System.out.println("2. Alıcı ara");
             System.out.println("0. Geri");
             System.out.print("Seçiminiz: ");
 
@@ -39,40 +37,14 @@ public class MusteriPaneli {
             String secim = scanner.nextLine().trim();
 
             switch (secim) {
-                case "1" -> gondericiEkle();
-                case "2" -> aliciEkle();
-                case "3" -> gondericiAra();
-                case "4" -> aliciAra();
+                case "1" -> gondericiAra();
+                case "2" -> aliciAra();
                 case "0" -> {
                     return;
                 }
                 default -> System.out.println("Geçersiz seçim. Lütfen menüdeki numaralardan birini girin.");
             }
             System.out.println();
-        }
-    }
-
-    private void gondericiEkle() {
-        String adSoyad = oku("Ad soyad: ");
-        String telefon = oku("Telefon: ");
-        String adres = oku("Adres: ");
-        try {
-            Gonderici gonderici = yonetim.gondericiEkle(adSoyad, telefon, adres);
-            System.out.println("Gönderici eklendi: " + gonderici.getAdSoyad() + " (" + gonderici.getTelefon() + ")");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Hata: " + e.getMessage());
-        }
-    }
-
-    private void aliciEkle() {
-        String adSoyad = oku("Ad soyad: ");
-        String telefon = oku("Telefon: ");
-        String teslimAdresi = oku("Teslim adresi: ");
-        try {
-            Alici alici = yonetim.aliciEkle(adSoyad, telefon, teslimAdresi);
-            System.out.println("Alıcı eklendi: " + alici.getAdSoyad() + " (" + alici.getTelefon() + ")");
-        } catch (IllegalArgumentException e) {
-            System.out.println("Hata: " + e.getMessage());
         }
     }
 

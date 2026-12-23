@@ -14,13 +14,22 @@ public class TakipPaneli {
 
     private final Scanner scanner;
     private final KargoSorgulanabilir sorgu;
+    private final boolean teslimKoduGoster;
 
     public TakipPaneli(Scanner scanner, KargoSorgulanabilir sorgu) {
+        this(scanner, sorgu, false);
+    }
+
+    public TakipPaneli(
+            Scanner scanner,
+            KargoSorgulanabilir sorgu,
+            boolean teslimKoduGoster) {
         if (scanner == null || sorgu == null) {
             throw new IllegalArgumentException("Okuyucu ve sorgu servisi boş olamaz.");
         }
         this.scanner = scanner;
         this.sorgu = sorgu;
+        this.teslimKoduGoster = teslimKoduGoster;
     }
 
     public void calistir() {
@@ -49,6 +58,9 @@ public class TakipPaneli {
         System.out.println("Gönderici  : " + gorunum.getGondericiAdi());
         System.out.println("Alıcı      : " + gorunum.getAliciAdi());
         System.out.println("Güncel durum: " + gorunum.getGuncelDurum());
+        if (teslimKoduGoster && gorunum.getTeslimKodu() != null) {
+            System.out.println("Teslim kodu: " + gorunum.getTeslimKodu());
+        }
         System.out.println("Hareket geçmişi:");
 
         for (KargoHareketi hareket : gorunum.getHareketGecmisi()) {

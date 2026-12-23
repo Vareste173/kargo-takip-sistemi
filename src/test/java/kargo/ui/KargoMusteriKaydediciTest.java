@@ -40,16 +40,42 @@ public class KargoMusteriKaydediciTest {
             throw new AssertionError("Alıcı müşteri deposuna kaydedilmedi.");
         }
 
-        Gonderici kayitliGonderici = kaydedici.gondericiBulVeyaEkle(
-                "Farklı İsim",
+        Gonderici ayniGonderici = kaydedici.gondericiBulVeyaEkle(
+                "  Test Gönderici  ",
                 " 5551112233 ",
-                "Farklı Adres");
+                "Yeni Gönderici Adresi");
+        if (ayniGonderici != gonderici) {
+            throw new AssertionError("Aynı isim ve telefonlu gönderici yeniden kullanılamadı.");
+        }
+
+        try {
+            kaydedici.gondericiBulVeyaEkle(
+                    "Farklı İsim",
+                    " 5551112233 ",
+                    "Farklı Adres");
+            throw new AssertionError("Aynı telefonlu ikinci gönderici kabul edildi.");
+        } catch (IllegalArgumentException ex) {
+            if (!"Bu telefon numarası farklı bir göndericiyle kayıtlı."
+                    .equals(ex.getMessage())) {
+                throw new AssertionError("Gönderici telefon uyarısı beklenenden farklı.");
+            }
+        }
         Alici kayitliAlici = kaydedici.aliciBulVeyaEkle(
                 "Farklı İsim",
                 " 5554445566 ",
                 "Farklı Adres");
-        if (kayitliGonderici != gonderici || kayitliAlici != alici) {
-            throw new AssertionError("Kayıtlı müşteriler telefonla yeniden kullanılmadı.");
+        if (kayitliAlici != alici) {
+            throw new AssertionError("Kayıtlı alıcı telefonla yeniden kullanılmadı.");
+        }
+
+        Alici ayniTelefonluAlici = kaydedici.aliciBulVeyaEkle(
+                "Aynı Telefonlu Alıcı",
+                "5551112233",
+                "Aynı Telefonlu Alıcı Adresi");
+        if (ayniTelefonluAlici == null
+                || musteriServisi.aliciBul("5551112233").orElse(null)
+                        != ayniTelefonluAlici) {
+            throw new AssertionError("Gönderici ve alıcı aynı telefonu kullanamadı.");
         }
 
         Konum konum = new Konum("Ankara", "Çankaya", "Merkez");
