@@ -12,6 +12,12 @@ public interface KargoYonetilebilir {
             Alici alici,
             KargoGorevlisi gorevli);
 
+    String kargoOlustur(
+            Gonderici gonderici,
+            Alici alici,
+            String icerik,
+            KargoGorevlisi gorevli);
+
     void durumVeKonumGuncelle(
             String takipNo,
             KargoDurumu yeniDurum,

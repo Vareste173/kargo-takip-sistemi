@@ -33,7 +33,7 @@ public class YeniAkisTest {
     private static void dagitimTeslimVeKaliciDepoTesti() throws Exception {
         Path klasor = Files.createTempDirectory("kts-dagitim-test");
         Path dosya = klasor.resolve("kargolar.dat");
-        Konum subeKonumu = new Konum("Ankara", "Cankaya", "Merkez");
+        Konum subeKonumu = new Konum("Malatya", "Merkez", "Malatya Merkez Şube");
         KargoGorevlisi subeGorevlisi = new SubeGorevlisi(
                 "Sube Gorevlisi", "5550000001", "S-1", subeKonumu);
         KargoGorevlisi dagitimGorevlisi = new DagitimGorevlisi(
@@ -53,7 +53,7 @@ public class YeniAkisTest {
         servis.durumVeKonumGuncelle(
                 takipNo,
                 KargoDurumu.DAGITIMDA,
-                new Konum("Malatya", "Merkez", "Malatya Merkez Şube"),
+                subeKonumu,
                 "Dagitim atandi.",
                 subeGorevlisi);
         if (servis.dagitimKargolariGetir(dagitimGorevlisi).size() != 1) {

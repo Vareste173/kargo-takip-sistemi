@@ -1,11 +1,12 @@
 package kargo.kargo;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
 
-public class KargoServisi implements KargoYonetilebilir {
+public class KargoServisi implements KargoYonetilebilir, KargoListeleyebilir {
 
     private final KargoDeposu kargoDeposu;
     private final TakipNoUretici takipNoUretici;
@@ -27,6 +28,15 @@ public class KargoServisi implements KargoYonetilebilir {
             Gonderici gonderici,
             Alici alici,
             KargoGorevlisi gorevli) {
+        return kargoOlustur(gonderici, alici, "İçerik belirtilmedi", gorevli);
+    }
+
+    @Override
+    public String kargoOlustur(
+            Gonderici gonderici,
+            Alici alici,
+            String icerik,
+            KargoGorevlisi gorevli) {
         if (gonderici == null) {
             throw new IllegalArgumentException("Gönderici boş olamaz.");
         }
@@ -44,7 +54,7 @@ public class KargoServisi implements KargoYonetilebilir {
                 gorevli.getGorevSubesi(),
                 "Kargo kaydı oluşturuldu.",
                 gorevli);
-        Kargo kargo = new Kargo(takipNo, gonderici, alici, ilkHareket, null);
+        Kargo kargo = new Kargo(takipNo, gonderici, alici, ilkHareket, icerik, null);
         kargoDeposu.kaydet(kargo);
         return takipNo;
     }
@@ -68,6 +78,10 @@ public class KargoServisi implements KargoYonetilebilir {
         }
         if (gorevli == null) {
             throw new IllegalArgumentException("Görevli boş olamaz.");
+        }
+        if (!gorevli.getGorevSubesi().getSubeAdi().equals(yeniKonum.getSubeAdi())) {
+            throw new IllegalArgumentException(
+                    "Kargo konumu görevlinin bağlı olduğu şubeyle aynı olmalıdır.");
         }
 
         Kargo kargo = kargoDeposu.bul(temizTakipNo);
@@ -113,6 +127,13 @@ public class KargoServisi implements KargoYonetilebilir {
         return kargoDeposu.tumunuGetir().stream()
                 .filter(kargo -> kargo.getGuncelDurum() == KargoDurumu.DAGITIMDA)
                 .filter(kargo -> gorevliyeAtanmis(kargo, gorevli))
+                .toList();
+    }
+
+    @Override
+    public List<Kargo> tumKargalariGetir() {
+        return kargoDeposu.tumunuGetir().stream()
+                .sorted(Comparator.comparing(Kargo::getTakipNo))
                 .toList();
     }
 

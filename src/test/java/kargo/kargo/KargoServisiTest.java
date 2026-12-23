@@ -9,6 +9,7 @@ public class KargoServisiTest {
     public static void main(String[] args) {
         kargoOlusturmaVeKaydetmeTesti();
         durumVeKonumGuncellemeTesti();
+        gorevliSubesiDisindaKonumReddedilirTesti();
         teslimEdilmisKargoGuncellemeEngeliTesti();
         takipNumarasiBoslukTemizlemeTesti();
 
@@ -38,11 +39,15 @@ public class KargoServisiTest {
         if (kargo.getHareketler().size() != 1) {
             throw new AssertionError("Yeni kargoda bir ilk hareket olmalidir.");
         }
+        Konum ilkKonum = kargo.getHareketler().get(0).getKonum();
+        if (!konum.getSubeAdi().equals(ilkKonum.getSubeAdi())) {
+            throw new AssertionError("Yeni kargo görevlinin şubesinde oluşturulmalıdır.");
+        }
     }
 
     private static void durumVeKonumGuncellemeTesti() {
         Konum konum = testKonumu();
-        Konum yeniKonum = new Konum("Istanbul", "Kadikoy", "Kadikoy Subesi");
+        Konum yeniKonum = new Konum("Istanbul", "Kadikoy", "Merkez Subesi");
         KargoGorevlisi gorevli = testGorevlisi(konum);
         KargoDeposu depo = new BellekKargoDeposu();
         KargoServisi servis = new KargoServisi(depo, new HashTakipNoUretici());
@@ -73,6 +78,28 @@ public class KargoServisiTest {
         }
         if (!"Dagitim aracina verildi.".equals(sonHareket.getAciklama())) {
             throw new AssertionError("Hareket aciklamasi guncellenmedi.");
+        }
+    }
+
+    private static void gorevliSubesiDisindaKonumReddedilirTesti() {
+        Konum sube = testKonumu();
+        KargoGorevlisi gorevli = testGorevlisi(sube);
+        KargoDeposu depo = new BellekKargoDeposu();
+        KargoServisi servis = new KargoServisi(depo, new HashTakipNoUretici());
+        String takipNo = servis.kargoOlustur(testGondericisi(), testAlicisi(), gorevli);
+
+        try {
+            servis.durumVeKonumGuncelle(
+                    takipNo,
+                    KargoDurumu.DAGITIMDA,
+                    new Konum("Elazığ", "Merkez", "Elazığ Şubesi"),
+                    "Dağıtıma çıktı.",
+                    gorevli);
+            throw new AssertionError("Görevlinin şubesi dışındaki konum kabul edildi.");
+        } catch (IllegalArgumentException beklenen) {
+            if (depo.bul(takipNo).getHareketler().size() != 1) {
+                throw new AssertionError("Reddedilen konum kargo hareketine eklendi.");
+            }
         }
     }
 

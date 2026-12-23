@@ -5,6 +5,8 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -33,6 +35,8 @@ public class DagitimPaneli extends JPanel {
     private final JPanel satirlar = new JPanel();
     private Kargo secilenKargo;
     private JPanel secilenSatir;
+    private boolean dagitimKargosuYok;
+    private boolean bosUyarisiGosterildi;
 
     public DagitimPaneli(KargoYonetilebilir kargoYonetimi, KargoGorevlisi gorevli) {
         if (kargoYonetimi == null || gorevli == null) {
@@ -50,6 +54,19 @@ public class DagitimPaneli extends JPanel {
         JPanel alt = new JPanel(new FlowLayout(FlowLayout.LEFT));
         alt.add(teslimKoduGir);
         add(alt, BorderLayout.SOUTH);
+        addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentShown(ComponentEvent e) {
+                if (dagitimKargosuYok && !bosUyarisiGosterildi) {
+                    bosUyarisiGosterildi = true;
+                    JOptionPane.showMessageDialog(
+                            DagitimPaneli.this,
+                            "Şubenizde dağıtıma atanmış kargo bulunmuyor.",
+                            "Dağıtım kargosu yok",
+                            JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        });
         yenile();
     }
 
@@ -146,6 +163,7 @@ public class DagitimPaneli extends JPanel {
         secilenSatir = null;
 
         List<Kargo> kargolar = kargoYonetimi.dagitimKargolariGetir(gorevli);
+        dagitimKargosuYok = kargolar.isEmpty();
         if (kargolar.isEmpty()) {
             JLabel bosMesaj = new JLabel("Bugün dağıtılacak kargo yoktur.");
             bosMesaj.setAlignmentX(Component.CENTER_ALIGNMENT);
