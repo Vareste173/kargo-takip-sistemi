@@ -6,6 +6,7 @@ import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
+import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.KargoYonetilebilir;
 import kargo.kargo.Konum;
 import kargo.kargo.TakipNoUretici;
@@ -122,7 +123,7 @@ public class AnaPencereKonsol {
                 return null;
             }
             try {
-                return new KargoGorevlisi(adSoyad, telefon, sicilNo, new Konum(sehir, ilce, subeAdi));
+                return new SubeGorevlisi(adSoyad, telefon, sicilNo, new Konum(sehir, ilce, subeAdi));
             } catch (IllegalArgumentException e) {
                 System.out.println("Hata: " + e.getMessage() + " Lütfen tekrar girin.");
             }
