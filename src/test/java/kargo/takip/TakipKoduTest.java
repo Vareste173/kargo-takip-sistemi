@@ -8,6 +8,7 @@ import kargo.kargo.KargoBulunamadiException;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
+import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.Konum;
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
@@ -134,7 +135,7 @@ public class TakipKoduTest {
     }
 
     private static KargoGorevlisi testGorevlisi() {
-        return new KargoGorevlisi(
+        return new SubeGorevlisi(
                 "Test Gorevlisi",
                 "5551112233",
                 "G-1",
