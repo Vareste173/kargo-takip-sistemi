@@ -14,6 +14,7 @@ import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
+import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.KargoYonetilebilir;
 import kargo.kargo.Konum;
 import kargo.kargo.TakipNoUretici;
@@ -144,7 +145,7 @@ public class AnaPencere extends JFrame {
                 return null;
             }
             try {
-                return new KargoGorevlisi(
+                return new SubeGorevlisi(
                         adSoyad.getText(),
                         telefon.getText(),
                         sicilNo.getText(),
