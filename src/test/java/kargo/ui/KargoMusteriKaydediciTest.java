@@ -9,6 +9,7 @@ import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.Kargo;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
+import kargo.kargo.SubeGorevlisi;
 import kargo.kargo.Konum;
 import kargo.musteri.Alici;
 import kargo.musteri.BellekMusteriDeposu;
@@ -52,7 +53,7 @@ public class KargoMusteriKaydediciTest {
         }
 
         Konum konum = new Konum("Ankara", "Çankaya", "Merkez");
-        KargoGorevlisi gorevli = new KargoGorevlisi(
+        KargoGorevlisi gorevli = new SubeGorevlisi(
                 "Test Görevli",
                 "5557778899",
                 "G-1",
@@ -82,7 +83,7 @@ public class KargoMusteriKaydediciTest {
                 kargoDeposu,
                 new HashTakipNoUretici());
         Konum konum = new Konum("Ankara", "Çankaya", "Merkez");
-        KargoGorevlisi gorevli = new KargoGorevlisi(
+        KargoGorevlisi gorevli = new SubeGorevlisi(
                 "Test Görevli",
                 "5557778899",
                 "G-2",
@@ -133,7 +134,7 @@ public class KargoMusteriKaydediciTest {
     }
 
     private static KargoGorevlisi testGorevlisi() {
-        return new KargoGorevlisi(
+        return new SubeGorevlisi(
                 "Test Görevli",
                 "5557778899",
                 "G-1",
