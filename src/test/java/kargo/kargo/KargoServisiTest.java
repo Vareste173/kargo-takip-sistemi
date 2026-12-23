@@ -135,7 +135,7 @@ public class KargoServisiTest {
     }
 
     private static KargoGorevlisi testGorevlisi(Konum konum) {
-        return new KargoGorevlisi(
+        return new SubeGorevlisi(
                 "Test Gorevlisi",
                 "5551112233",
                 "G-1",
