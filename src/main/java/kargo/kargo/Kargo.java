@@ -12,6 +12,7 @@ public class Kargo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     private final String takipNo;
+    private final String icerik;
     private String teslimKodu;
     private boolean teslimKoduGonderildi;
     private final Gonderici gonderici;
@@ -20,7 +21,7 @@ public class Kargo implements Serializable {
     private KargoDurumu guncelDurum;
 
     public Kargo(String takipNo, Gonderici gonderici, Alici alici, KargoHareketi ilkHareket) {
-        this(takipNo, gonderici, alici, ilkHareket, "0000");
+        this(takipNo, gonderici, alici, ilkHareket, "İçerik belirtilmedi", "0000");
     }
 
     public Kargo(
@@ -29,7 +30,18 @@ public class Kargo implements Serializable {
             Alici alici,
             KargoHareketi ilkHareket,
             String teslimKodu) {
+        this(takipNo, gonderici, alici, ilkHareket, "İçerik belirtilmedi", teslimKodu);
+    }
+
+    public Kargo(
+            String takipNo,
+            Gonderici gonderici,
+            Alici alici,
+            KargoHareketi ilkHareket,
+            String icerik,
+            String teslimKodu) {
         this.takipNo = zorunlu(takipNo, "Takip numarası");
+        this.icerik = zorunlu(icerik, "Kargo içeriği");
         if (gonderici == null) {
             throw new IllegalArgumentException("Gönderici boş olamaz.");
         }
@@ -50,6 +62,10 @@ public class Kargo implements Serializable {
     
     public String getTakipNo() {
         return takipNo;
+    }
+
+    public String getIcerik() {
+        return icerik == null ? "İçerik belirtilmedi" : icerik;
     }
 
     public String getTeslimKodu() {
@@ -93,6 +109,7 @@ public class Kargo implements Serializable {
     public String toString() {
         return "Kargo{"
                 + "takipNo='" + takipNo + '\''
+                + ", icerik='" + getIcerik() + '\''
                 + ", gonderici='" + gonderici.getAdSoyad() + '\''
                 + ", alici='" + alici.getAdSoyad() + '\''
                 + ", guncelDurum=" + guncelDurum

@@ -23,6 +23,10 @@ Ayrıntılı görev listesi: [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md)
 - Kargo, müşteri ve görevli hesaplarının Swing/konsol kapanınca da kalıcı tutulması
 - Dağıtım görevlisine yalnızca atanmış dağıtım kargolarının gösterilmesi
 - Dört haneli teslim koduyla teslim doğrulama ve teslim edilemedi akışı
+- Her kargo için içerik bilgisinin ve gönderiye özgü alıcı/gönderici bilgilerinin saklanması
+- Kargo görevlisi ekranında takip numarası, kişi, içerik ve şubeye göre filtrelenebilir kargo listesi
+- Müşteri aramasında ilgili kargoların güzergâhının ve tarihli durum hareketlerinin oklarla görsel akışta gösterilmesi
+- Durum güncellemelerinde görevlinin bağlı olduğu şubenin korunması
 
 ## Kullanıcı Rolleri
 
@@ -53,14 +57,14 @@ Bağımlılık tek yönlüdür, döngü yoktur. Sınıflar birbirine mümkün ol
 | Kapsülleme | Alanlar `private final`, erişim getter'larla, kurucuda boş değer kontrolü |
 | Kalıtım | `Kisi` sınıfından `Gonderici`, `Alici` ve `KargoGorevlisi` türer |
 | Çok biçimlilik | `MusteriDeposu`, `KargoDeposu`, `TakipNoUretici` gibi arayüzler farklı sınıflarla gerçekleştirilebilir (örn. `BellekMusteriDeposu`, `BellekKargoDeposu`, `HashTakipNoUretici`) |
-| Soyutlama | `Kisi` soyut sınıfı, `MusteriYonetilebilir`, `KargoYonetilebilir`, `KargoSorgulanabilir` arayüzleri |
+| Soyutlama | `Kisi` soyut sınıfı ve `MusteriYonetilebilir`, `KargoYonetilebilir`, `KargoListeleyebilir`, `KargoSorgulanabilir` arayüzleri |
 
 ### SOLID
 
 - **SRP:** Müşteri, kargo ve takip işleri ayrı servislerde (`MusteriServisi`, `KargoServisi`, `TakipServisi`). Verinin saklanması servislerden ayrı depo sınıflarındadır (`MusteriDeposu`, `KargoDeposu`).
 - **OCP:** Yeni bir takip kodu üretim yöntemi, `TakipNoUretici` arayüzü gerçekleştirilerek eklenir, mevcut kod değişmez.
 - **LSP:** `Gonderici`, `Alici` ve `KargoGorevlisi`, `Kisi` yerine kullanılabilir.
-- **ISP:** Sorgulama (`KargoSorgulanabilir`) ve yönetim (`KargoYonetilebilir`, `MusteriYonetilebilir`) ayrı arayüzlerdir. Müşteri yalnızca sorgulayabilir.
+- **ISP:** Takip (`KargoSorgulanabilir`), kargo listeleme (`KargoListeleyebilir`) ve yönetim (`KargoYonetilebilir`, `MusteriYonetilebilir`) ayrı arayüzlerdir. Müşteri yalnızca takip sorgulayabilir.
 - **DIP:** Servisler somut sınıflara değil arayüzlere (`MusteriDeposu`, `KargoDeposu`, `TakipNoUretici`) bağlıdır. Nesneler `AnaMenu` içinde kurucuyla bağlanır.
 
 ## Proje Yapısı
@@ -70,7 +74,8 @@ src/main/java/kargo/
   musteri/   -> Kisi, Gonderici, Alici, MusteriYonetilebilir, MusteriServisi,
                 MusteriDeposu, BellekMusteriDeposu
   kargo/     -> Kargo, KargoHareketi, KargoDurumu, Konum, KargoGorevlisi,
-                KargoYonetilebilir, KargoServisi, KargoDeposu, BellekKargoDeposu,
+                KargoYonetilebilir, KargoListeleyebilir, KargoServisi, KargoDeposu,
+                BellekKargoDeposu,
                 TakipNoUretici, KargoBulunamadiException, TeslimEdilmisKargoException
   takip/     -> KargoSorgulanabilir, TakipServisi, TakipGorunumu, HashTakipNoUretici
   ui/        -> Rol, GirisPaneli, AnaMenu, MusteriPaneli, KargoPaneli, TakipPaneli

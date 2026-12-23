@@ -1,12 +1,18 @@
 package kargo.ui;
 
+import java.awt.Component;
+import java.awt.Container;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Scanner;
+
+import javax.swing.JLabel;
 
 import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.Kargo;
+import kargo.kargo.KargoDurumu;
 import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoServisi;
 import kargo.kargo.SubeGorevlisi;
@@ -44,28 +50,29 @@ public class KargoMusteriKaydediciTest {
                 "  Test Gönderici  ",
                 " 5551112233 ",
                 "Yeni Gönderici Adresi");
-        if (ayniGonderici != gonderici) {
-            throw new AssertionError("Aynı isim ve telefonlu gönderici yeniden kullanılamadı.");
+        if (ayniGonderici == gonderici
+                || !"Yeni Gönderici Adresi".equals(ayniGonderici.getAdres())) {
+            throw new AssertionError("Kargo için girilen gönderici adresi korunmadı.");
         }
 
-        try {
-            kaydedici.gondericiBulVeyaEkle(
-                    "Farklı İsim",
-                    " 5551112233 ",
-                    "Farklı Adres");
-            throw new AssertionError("Aynı telefonlu ikinci gönderici kabul edildi.");
-        } catch (IllegalArgumentException ex) {
-            if (!"Bu telefon numarası farklı bir göndericiyle kayıtlı."
-                    .equals(ex.getMessage())) {
-                throw new AssertionError("Gönderici telefon uyarısı beklenenden farklı.");
-            }
+        Gonderici farkliGonderici = kaydedici.gondericiBulVeyaEkle(
+                "Farklı İsim",
+                " 5551112233 ",
+                "Farklı Adres");
+        if (farkliGonderici == gonderici
+                || !"Farklı İsim".equals(farkliGonderici.getAdSoyad())) {
+            throw new AssertionError("Telefon çakışması gönderi bilgisini ezdi.");
         }
         Alici kayitliAlici = kaydedici.aliciBulVeyaEkle(
                 "Farklı İsim",
                 " 5554445566 ",
                 "Farklı Adres");
-        if (kayitliAlici != alici) {
-            throw new AssertionError("Kayıtlı alıcı telefonla yeniden kullanılmadı.");
+        if (kayitliAlici == alici
+                || !"Farklı İsim".equals(kayitliAlici.getAdSoyad())) {
+            throw new AssertionError("Kargo için girilen alıcı bilgisi korunmadı.");
+        }
+        if (musteriServisi.aliciBul("5554445566").orElse(null) != alici) {
+            throw new AssertionError("Telefon çakışması kayıtlı alıcıyı değiştirdi.");
         }
 
         Alici ayniTelefonluAlici = kaydedici.aliciBulVeyaEkle(
@@ -94,11 +101,88 @@ public class KargoMusteriKaydediciTest {
 
         new KargoPaneli(
                 kargoServisi,
+                kargoServisi,
                 musteriServisi,
                 testGorevlisi());
+        telefonCakismasiVeAyrikKargoKayitlariTesti();
         terminalPaneliKayitTesti();
 
         System.out.println("Kargo müşteri kaydı testleri başarılı.");
+    }
+
+    private static void telefonCakismasiVeAyrikKargoKayitlariTesti() {
+        MusteriServisi musteriServisi = new MusteriServisi(new BellekMusteriDeposu());
+        Alici rehberdekiAlici = musteriServisi.aliciEkle(
+                "Nisa Sarı", "5559990000", "Battalgazi");
+        KargoMusteriKaydedici kaydedici = new KargoMusteriKaydedici(musteriServisi);
+        Gonderici gonderici = kaydedici.gondericiBulVeyaEkle(
+                "Saliha Sönmezsoy", "5558880000", "Malatya");
+        Alici siparisAlicisi = kaydedici.aliciBulVeyaEkle(
+                "Rüveyda Sönmezsoy", "5559990000", "Elazığ");
+
+        BellekKargoDeposu kargoDeposu = new BellekKargoDeposu();
+        KargoServisi kargoServisi = new KargoServisi(
+                kargoDeposu, new HashTakipNoUretici());
+        KargoGorevlisi gorevli = testGorevlisi();
+        String ilkTakipNo = kargoServisi.kargoOlustur(
+                gonderici, siparisAlicisi, "Kitap", gorevli);
+        String ikinciTakipNo = kargoServisi.kargoOlustur(
+                gonderici, siparisAlicisi, "Elektronik", gorevli);
+        kargoServisi.durumVeKonumGuncelle(
+                ilkTakipNo,
+                KargoDurumu.SUBEDE,
+                gorevli.getGorevSubesi(),
+                "Kargo şubede.",
+                gorevli);
+
+        Kargo ilkKargo = kargoDeposu.bul(ilkTakipNo);
+        Kargo ikinciKargo = kargoDeposu.bul(ikinciTakipNo);
+        if (ilkTakipNo.equals(ikinciTakipNo)
+                || kargoServisi.tumKargalariGetir().size() != 2) {
+            throw new AssertionError("Aynı kişiye ait iki gönderi ayrı listelenmedi.");
+        }
+        if (!"Rüveyda Sönmezsoy".equals(ilkKargo.getAlici().getAdSoyad())
+                || !"Rüveyda Sönmezsoy".equals(ikinciKargo.getAlici().getAdSoyad())) {
+            throw new AssertionError("Siparişe girilen alıcı adı kargoda korunmadı.");
+        }
+        if (!"Kitap".equals(ilkKargo.getIcerik())
+                || !"Elektronik".equals(ikinciKargo.getIcerik())) {
+            throw new AssertionError("Kargo içerikleri birbirinden ayrı saklanmadı.");
+        }
+        if (musteriServisi.aliciBul("5559990000").orElse(null) != rehberdekiAlici) {
+            throw new AssertionError("Kargo oluşturulurken rehberdeki alıcı değiştirildi.");
+        }
+        List<Kargo> kargoGecmisi = new KargoGecmisiGosterici(kargoServisi)
+                .aliciKargolari("5559990000");
+        if (kargoGecmisi.size() != 2
+                || !kargoGecmisi.stream().anyMatch(k -> k.getTakipNo().equals(ilkTakipNo))
+                || !kargoGecmisi.stream().anyMatch(k -> k.getTakipNo().equals(ikinciTakipNo))) {
+            throw new AssertionError(
+                    "Müşteri kargo geçmişinde iki gönderi de listelenmedi.");
+        }
+        String akışMetni = bilesenMetniTopla(new KargoAkisKarti(ilkKargo));
+        if (!akışMetni.contains("Rüveyda Sönmezsoy")
+                || !akışMetni.contains("Malatya")
+                || !akışMetni.contains("Elazığ")
+                || !akışMetni.contains("→")
+                || !akışMetni.contains("↓")
+                || !akışMetni.contains("KAYIT_ALINDI")
+                || !akışMetni.contains("GÜNCEL AŞAMA")) {
+            throw new AssertionError("Kargo aşamaları görsel akışta gösterilmedi.");
+        }
+    }
+
+    private static String bilesenMetniTopla(Component bilesen) {
+        StringBuilder metin = new StringBuilder();
+        if (bilesen instanceof JLabel etiket) {
+            metin.append(etiket.getText()).append(' ');
+        }
+        if (bilesen instanceof Container kapsayici) {
+            for (Component alt : kapsayici.getComponents()) {
+                metin.append(bilesenMetniTopla(alt));
+            }
+        }
+        return metin.toString();
     }
 
     private static void terminalPaneliKayitTesti() {
@@ -123,6 +207,7 @@ public class KargoMusteriKaydediciTest {
                 "Terminal Alıcı",
                 "5551110002",
                 "Alıcı Adresi",
+                "Dosya",
                 "0",
                 "");
         KargoPaneliTerminal panel = new KargoPaneliTerminal(

@@ -11,6 +11,7 @@ import kargo.kargo.DagitimGorevlisi;
 import kargo.kargo.DosyaKargoDeposu;
 import kargo.kargo.KargoDeposu;
 import kargo.kargo.KargoGorevlisi;
+import kargo.kargo.KargoListeleyebilir;
 import kargo.kargo.KargoServisi;
 import kargo.kargo.KargoYonetilebilir;
 import kargo.kargo.TakipNoUretici;
@@ -35,13 +36,15 @@ public class AnaPencere extends JFrame {
             KargoSorgulanabilir takipServisi,
             MusteriYonetilebilir musteriServisi,
             KargoYonetilebilir kargoServisi,
+            KargoListeleyebilir kargoListeleyici,
             KargoGorevlisi gorevli) {
         super("Kargo Takip Sistemi");
         if (rol == null || takipServisi == null) {
             throw new IllegalArgumentException("Rol ve takip servisi boş olamaz.");
         }
         if (rol == Rol.GOREVLI
-                && (musteriServisi == null || kargoServisi == null || gorevli == null)) {
+                && (musteriServisi == null || kargoServisi == null
+                        || kargoListeleyici == null || gorevli == null)) {
             throw new IllegalArgumentException("Görevli ekranı için servisler ve görevli gerekli.");
         }
 
@@ -49,8 +52,13 @@ public class AnaPencere extends JFrame {
         if (gorevli instanceof DagitimGorevlisi) {
             sekmeler.addTab("Dağıtım Kargoları", new DagitimPaneli(kargoServisi, gorevli));
         } else if (rol == Rol.GOREVLI) {
-            sekmeler.addTab("Müşteri İşlemleri", new MusteriPaneliSwing(musteriServisi));
-            sekmeler.addTab("Kargo İşlemleri", new KargoPaneli(kargoServisi, musteriServisi, gorevli));
+            sekmeler.addTab(
+                    "Müşteri İşlemleri",
+                    new MusteriPaneliSwing(musteriServisi, kargoListeleyici));
+            sekmeler.addTab(
+                    "Kargo İşlemleri",
+                    new KargoPaneli(
+                            kargoServisi, kargoListeleyici, musteriServisi, gorevli));
         }
         if (!(gorevli instanceof DagitimGorevlisi)) {
             sekmeler.addTab(
@@ -76,7 +84,7 @@ public class AnaPencere extends JFrame {
         TakipNoUretici uretici = new HashTakipNoUretici();
         MusteriYonetilebilir musteriServisi = new MusteriServisi(
                 new DosyaMusteriDeposu(veriKlasoru.resolve("musteriler.dat")));
-        KargoYonetilebilir kargoServisi = new KargoServisi(kargoDeposu, uretici);
+        KargoServisi kargoServisi = new KargoServisi(kargoDeposu, uretici);
         KargoSorgulanabilir takipServisi = new TakipServisi(kargoDeposu);
 
         Rol rol = rolSec();
@@ -94,7 +102,8 @@ public class AnaPencere extends JFrame {
             }
         }
 
-        new AnaPencere(rol, takipServisi, musteriServisi, kargoServisi, gorevli)
+        new AnaPencere(
+                rol, takipServisi, musteriServisi, kargoServisi, kargoServisi, gorevli)
                 .setVisible(true);
     }
 

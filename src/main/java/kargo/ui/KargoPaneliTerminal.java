@@ -74,8 +74,10 @@ public class KargoPaneliTerminal {
                     oku("Alıcı ad soyad: "),
                     oku("Alıcı telefon: "),
                     oku("Alıcı adres: "));
+            String icerik = oku("Kargo içeriği: ");
 
-            String takipNo = kargoYonetimi.kargoOlustur(gonderici, alici, gorevli);
+            String takipNo = kargoYonetimi.kargoOlustur(
+                    gonderici, alici, icerik, gorevli);
             System.out.println("Kargo oluşturuldu.");
             System.out.println("Takip numarası: " + takipNo);
             System.out.println("Teslim kodu dağıtım görevlisi tarafından gönderilecek.");
@@ -91,7 +93,8 @@ public class KargoPaneliTerminal {
             Konum yeniKonum = new Konum(
                     oku("Şehir: "),
                     oku("İlçe: "),
-                    oku("Şube adı: "));
+                    gorevli.getGorevSubesi().getSubeAdi());
+            System.out.println("Şube: " + gorevli.getGorevSubesi().getSubeAdi());
             String aciklama = oku("Açıklama: ");
 
             kargoYonetimi.durumVeKonumGuncelle(

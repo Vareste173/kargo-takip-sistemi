@@ -18,20 +18,48 @@ final class KargoMusteriKaydedici {
     Gonderici gondericiBulVeyaEkle(String adSoyad, String telefon, String adres) {
         String temizTelefon = telefon == null ? null : telefon.trim();
         Gonderici kayitli = musteriYonetimi.gondericiBul(temizTelefon).orElse(null);
-        if (kayitli != null) {
-            String temizAdSoyad = adSoyad == null ? null : adSoyad.trim();
-            if (kayitli.getAdSoyad().equals(temizAdSoyad)) {
-                return kayitli;
-            }
-            throw new IllegalArgumentException(
-                    "Bu telefon numarası farklı bir göndericiyle kayıtlı.");
+        if (kayitli == null) {
+            return musteriYonetimi.gondericiEkle(adSoyad, temizTelefon, adres);
         }
-        return musteriYonetimi.gondericiEkle(adSoyad, temizTelefon, adres);
+        if (ayniGondericiBilgisi(kayitli, adSoyad, temizTelefon, adres)) {
+            return kayitli;
+        }
+        return new Gonderici(adSoyad, temizTelefon, adres);
     }
 
     Alici aliciBulVeyaEkle(String adSoyad, String telefon, String teslimAdresi) {
         String temizTelefon = telefon == null ? null : telefon.trim();
-        return musteriYonetimi.aliciBul(temizTelefon)
-                .orElseGet(() -> musteriYonetimi.aliciEkle(adSoyad, temizTelefon, teslimAdresi));
+        Alici kayitli = musteriYonetimi.aliciBul(temizTelefon).orElse(null);
+        if (kayitli == null) {
+            return musteriYonetimi.aliciEkle(adSoyad, temizTelefon, teslimAdresi);
+        }
+        if (ayniAliciBilgisi(kayitli, adSoyad, temizTelefon, teslimAdresi)) {
+            return kayitli;
+        }
+        return new Alici(adSoyad, temizTelefon, teslimAdresi);
+    }
+
+    private static boolean ayniGondericiBilgisi(
+            Gonderici kayitli,
+            String adSoyad,
+            String telefon,
+            String adres) {
+        return kayitli.getAdSoyad().equals(temizle(adSoyad))
+                && kayitli.getTelefon().equals(telefon)
+                && kayitli.getAdres().equals(temizle(adres));
+    }
+
+    private static boolean ayniAliciBilgisi(
+            Alici kayitli,
+            String adSoyad,
+            String telefon,
+            String teslimAdresi) {
+        return kayitli.getAdSoyad().equals(temizle(adSoyad))
+                && kayitli.getTelefon().equals(telefon)
+                && kayitli.getTeslimAdresi().equals(temizle(teslimAdresi));
+    }
+
+    private static String temizle(String deger) {
+        return deger == null ? null : deger.trim();
     }
 }

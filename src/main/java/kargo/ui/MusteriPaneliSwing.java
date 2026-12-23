@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.util.List;
 import java.util.Optional;
 
 import javax.swing.BorderFactory;
@@ -13,10 +14,11 @@ import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 
+import kargo.kargo.Kargo;
+import kargo.kargo.KargoListeleyebilir;
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
 import kargo.musteri.MusteriYonetilebilir;
@@ -32,13 +34,18 @@ public class MusteriPaneliSwing extends JPanel {
     private static final Color HATA_RENGI = new Color(0xC62828);
 
     private final transient MusteriYonetilebilir yonetim;
+    private final transient KargoGecmisiGosterici kargoGecmisi;
     private final JLabel durumEtiketi = new JLabel(" ");
 
-    public MusteriPaneliSwing(MusteriYonetilebilir yonetim) {
-        if (yonetim == null) {
-            throw new IllegalArgumentException("Müşteri servisi boş olamaz.");
+    public MusteriPaneliSwing(
+            MusteriYonetilebilir yonetim,
+            KargoListeleyebilir kargoListeleyici) {
+        if (yonetim == null || kargoListeleyici == null) {
+            throw new IllegalArgumentException(
+                    "Müşteri ve kargo listeleme servisleri boş olamaz.");
         }
         this.yonetim = yonetim;
+        this.kargoGecmisi = new KargoGecmisiGosterici(kargoListeleyici);
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
@@ -61,8 +68,22 @@ public class MusteriPaneliSwing extends JPanel {
         ust.add(tur, c);
         JTextField telefon = alanEkle(ust, "Telefon", 1);
 
-        JTextArea sonuc = new JTextArea(5, 30);
-        sonuc.setEditable(false);
+        JPanel sonuc = new JPanel();
+        sonuc.setLayout(new javax.swing.BoxLayout(sonuc, javax.swing.BoxLayout.Y_AXIS));
+        sonuc.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        JTextArea kisiBilgisi = new JTextArea(3, 30);
+        kisiBilgisi.setEditable(false);
+        kisiBilgisi.setLineWrap(true);
+        kisiBilgisi.setWrapStyleWord(true);
+        kisiBilgisi.setAlignmentX(LEFT_ALIGNMENT);
+        JPanel kargoAkislari = new JPanel();
+        kargoAkislari.setLayout(
+                new javax.swing.BoxLayout(kargoAkislari, javax.swing.BoxLayout.Y_AXIS));
+        kargoAkislari.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        kargoAkislari.setAlignmentX(LEFT_ALIGNMENT);
+        sonuc.add(kisiBilgisi);
+        sonuc.add(new JLabel("Kargo hareket akışları"));
+        sonuc.add(kargoAkislari);
 
         JButton ara = new JButton("Ara");
         ara.addActionListener(e -> {
@@ -70,22 +91,30 @@ public class MusteriPaneliSwing extends JPanel {
                 Optional<Gonderici> bulunan = yonetim.gondericiBul(telefon.getText());
                 if (bulunan.isPresent()) {
                     Gonderici g = bulunan.get();
-                    sonuc.setText("Ad soyad : " + g.getAdSoyad() + "\nTelefon  : " + g.getTelefon()
+                    kisiBilgisi.setText("Ad soyad : " + g.getAdSoyad()
+                            + "\nTelefon  : " + g.getTelefon()
                             + "\nAdres    : " + g.getAdres());
+                    kargoAkislariniGoster(
+                            kargoAkislari, kargoGecmisi.gondericiKargolari(g.getTelefon()));
                     basari("Gönderici bulundu.");
                 } else {
-                    sonuc.setText("");
+                    kisiBilgisi.setText("");
+                    kargoAkislariniGoster(kargoAkislari, List.of());
                     hata("Bu telefon numarasıyla kayıtlı gönderici bulunamadı.");
                 }
             } else {
                 Optional<Alici> bulunan = yonetim.aliciBul(telefon.getText());
                 if (bulunan.isPresent()) {
                     Alici a = bulunan.get();
-                    sonuc.setText("Ad soyad      : " + a.getAdSoyad() + "\nTelefon       : " + a.getTelefon()
+                    kisiBilgisi.setText("Ad soyad      : " + a.getAdSoyad()
+                            + "\nTelefon       : " + a.getTelefon()
                             + "\nTeslim adresi : " + a.getTeslimAdresi());
+                    kargoAkislariniGoster(
+                            kargoAkislari, kargoGecmisi.aliciKargolari(a.getTelefon()));
                     basari("Alıcı bulundu.");
                 } else {
-                    sonuc.setText("");
+                    kisiBilgisi.setText("");
+                    kargoAkislariniGoster(kargoAkislari, List.of());
                     hata("Bu telefon numarasıyla kayıtlı alıcı bulunamadı.");
                 }
             }
@@ -95,6 +124,22 @@ public class MusteriPaneliSwing extends JPanel {
         panel.add(ust, BorderLayout.NORTH);
         panel.add(new JScrollPane(sonuc), BorderLayout.CENTER);
         return panel;
+    }
+
+    private void kargoAkislariniGoster(JPanel hedef, List<Kargo> kargolar) {
+        hedef.removeAll();
+        if (kargolar.isEmpty()) {
+            JLabel bosMesaj = new JLabel("Bu kişiyle ilişkili kargo kaydı bulunamadı.");
+            bosMesaj.setAlignmentX(LEFT_ALIGNMENT);
+            hedef.add(bosMesaj);
+        } else {
+            for (Kargo kargo : kargolar) {
+                hedef.add(new KargoAkisKarti(kargo));
+                hedef.add(javax.swing.Box.createVerticalStrut(8));
+            }
+        }
+        hedef.revalidate();
+        hedef.repaint();
     }
 
     private JTextField alanEkle(JPanel form, String etiket, int satir) {

@@ -15,6 +15,7 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import kargo.kargo.KargoDurumu;
 import kargo.kargo.KargoGorevlisi;
+import kargo.kargo.KargoListeleyebilir;
 import kargo.kargo.KargoYonetilebilir;
 import kargo.kargo.Konum;
 import kargo.kargo.TeslimEdilmisKargoException;
@@ -28,6 +29,7 @@ public class KargoPaneli extends JPanel {
     private final KargoYonetilebilir kargoYonetimi;
     private final KargoMusteriKaydedici musteriKaydedici;
     private final KargoGorevlisi gorevli;
+    private final KargoKayitPaneli kargoKayitPaneli;
 
     private final JTextField gondericiAd = new JTextField();
     private final JTextField gondericiTelefon = new JTextField();
@@ -35,6 +37,7 @@ public class KargoPaneli extends JPanel {
     private final JTextField aliciAd = new JTextField();
     private final JTextField aliciTelefon = new JTextField();
     private final JTextField aliciAdres = new JTextField();
+    private final JTextField icerik = new JTextField();
 
     private final JTextField takipNo = new JTextField();
     private final JComboBox<KargoDurumu> yeniDurum =
@@ -46,6 +49,7 @@ public class KargoPaneli extends JPanel {
 
     public KargoPaneli(
             KargoYonetilebilir kargoYonetimi,
+            KargoListeleyebilir kargoListeleyici,
             MusteriYonetilebilir musteriYonetimi,
             KargoGorevlisi gorevli) {
         if (kargoYonetimi == null) {
@@ -54,17 +58,25 @@ public class KargoPaneli extends JPanel {
         if (musteriYonetimi == null) {
             throw new IllegalArgumentException("Müşteri yönetimi boş olamaz.");
         }
+        if (kargoListeleyici == null) {
+            throw new IllegalArgumentException("Kargo listeleme servisi boş olamaz.");
+        }
         if (gorevli == null) {
             throw new IllegalArgumentException("Görevli boş olamaz.");
         }
         this.kargoYonetimi = kargoYonetimi;
         this.musteriKaydedici = new KargoMusteriKaydedici(musteriYonetimi);
         this.gorevli = gorevli;
+        this.kargoKayitPaneli = new KargoKayitPaneli(kargoListeleyici);
+
+        subeAdi.setText(gorevli.getGorevSubesi().getSubeAdi());
+        subeAdi.setEditable(false);
 
         setLayout(new BorderLayout());
         JTabbedPane sekmeler = new JTabbedPane();
         sekmeler.addTab("Kargo Oluştur", olusturmaPaneli());
         sekmeler.addTab("Durum Güncelle", guncellemePaneli());
+        sekmeler.addTab("Kargo Kayıtları", kargoKayitPaneli);
         add(sekmeler, BorderLayout.CENTER);
     }
 
@@ -79,6 +91,12 @@ public class KargoPaneli extends JPanel {
         ekleAlan(panel, c, "Alıcı ad soyad:", aliciAd);
         ekleAlan(panel, c, "Alıcı telefon:", aliciTelefon);
         ekleAlan(panel, c, "Alıcı adres:", aliciAdres);
+        ekleAlan(panel, c, "Kargo içeriği:", icerik);
+        ekleAlan(
+                panel,
+                c,
+                "İşlem şubesi:",
+                new JLabel(gorevli.getGorevSubesi().getSubeAdi()));
 
         JButton olustur = new JButton("Kargo Oluştur");
         olustur.addActionListener(e -> kargoOlustur());
@@ -97,7 +115,7 @@ public class KargoPaneli extends JPanel {
         ekleAlan(panel, c, "Yeni durum:", yeniDurum);
         ekleAlan(panel, c, "Şehir:", sehir);
         ekleAlan(panel, c, "İlçe:", ilce);
-        ekleAlan(panel, c, "Şube adı:", subeAdi);
+        ekleAlan(panel, c, "İşlem şubesi:", subeAdi);
 
         JLabel aciklamaEtiketi = new JLabel("Açıklama:");
         c.gridx = 0;
@@ -126,7 +144,9 @@ public class KargoPaneli extends JPanel {
                     aliciAd.getText(),
                     aliciTelefon.getText(),
                     aliciAdres.getText());
-            String takipNumarasi = kargoYonetimi.kargoOlustur(gonderici, alici, gorevli);
+            String takipNumarasi = kargoYonetimi.kargoOlustur(
+                    gonderici, alici, icerik.getText(), gorevli);
+            kargoKayitPaneli.yenile();
             JOptionPane.showMessageDialog(
                     this,
                     "Kargo oluşturuldu.\nTakip numarası: " + takipNumarasi
@@ -151,6 +171,7 @@ public class KargoPaneli extends JPanel {
                     konum,
                     aciklama.getText(),
                     gorevli);
+            kargoKayitPaneli.yenile();
             JOptionPane.showMessageDialog(
                     this,
                     "Kargo durumu güncellendi.",
@@ -171,6 +192,7 @@ public class KargoPaneli extends JPanel {
         aliciAd.setText("");
         aliciTelefon.setText("");
         aliciAdres.setText("");
+        icerik.setText("");
     }
 
     private void guncellemeAlanlariniTemizle() {
@@ -178,7 +200,6 @@ public class KargoPaneli extends JPanel {
         yeniDurum.setSelectedIndex(0);
         sehir.setText("");
         ilce.setText("");
-        subeAdi.setText("");
         aciklama.setText("");
     }
 
