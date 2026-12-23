@@ -2,25 +2,26 @@ package kargo.kargo;
 
 import kargo.musteri.Kisi;
 
-public class KargoGorevlisi extends Kisi {
+/**
+ * Tüm görevlilerin ortak üst sınıfı. Ortak alanlar (ad soyad, telefon, sicil no)
+ * burada tutulur, türe özel davranışlar alt sınıflarda tanımlanır.
+ */
+public abstract class KargoGorevlisi extends Kisi {
 
     private final String sicilNo;
-    private final Konum gorevSubesi;
 
-    public KargoGorevlisi(String adSoyad, String telefon, String sicilNo, Konum gorevSubesi) {
+    protected KargoGorevlisi(String adSoyad, String telefon, String sicilNo) {
         super(adSoyad, telefon);
         this.sicilNo = zorunlu(sicilNo, "Sicil no");
-        if (gorevSubesi == null) {
-            throw new IllegalArgumentException("Görev şubesi boş olamaz.");
-        }
-        this.gorevSubesi = gorevSubesi;
     }
 
     public String getSicilNo() {
         return sicilNo;
     }
 
-    public Konum getGorevSubesi() {
-        return gorevSubesi;
-    }
+    /** Görevlinin bağlı olduğu şube. Yeni kargonun ilk konumu olarak kullanılır. */
+    public abstract Konum getGorevSubesi();
+
+    /** Görevli türünü anlatan metin. Ekranlar {@code instanceof} yerine bunu kullanır. */
+    public abstract String gorevTanimi();
 }
