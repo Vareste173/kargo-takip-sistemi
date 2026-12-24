@@ -37,6 +37,24 @@ public class AnaPencereKonsol {
             MusteriYonetilebilir musteriServisi,
             KargoYonetilebilir kargoServisi,
             KargoGorevlisi gorevli) {
+        this(
+                scanner,
+                rol,
+                takipServisi,
+                musteriServisi,
+                kargoServisi,
+                gorevli,
+                null);
+    }
+
+    public AnaPencereKonsol(
+            Scanner scanner,
+            Rol rol,
+            KargoSorgulanabilir takipServisi,
+            MusteriYonetilebilir musteriServisi,
+            KargoYonetilebilir kargoServisi,
+            KargoGorevlisi gorevli,
+            GorevliHesapDeposu gorevliHesapDeposu) {
         if (scanner == null || rol == null || takipServisi == null) {
             throw new IllegalArgumentException("Okuyucu, rol ve takip servisi boş olamaz.");
         }
@@ -55,7 +73,8 @@ public class AnaPencereKonsol {
                     scanner, kargoServisi, gorevli);
         } else if (rol == Rol.GOREVLI) {
             this.musteriPaneli = new MusteriPaneli(scanner, musteriServisi);
-            this.kargoPaneli = new KargoPaneliTerminal(scanner, kargoServisi, musteriServisi, gorevli);
+            this.kargoPaneli = new KargoPaneliTerminal(
+                    scanner, kargoServisi, musteriServisi, gorevli, gorevliHesapDeposu);
             this.dagitimPaneli = null;
         } else {
             this.musteriPaneli = null;
@@ -117,17 +136,26 @@ public class AnaPencereKonsol {
         Rol rol = new GirisPaneli(scanner).rolSec();
 
         KargoGorevlisi gorevli = null;
+        GorevliHesapDeposu gorevliHesapDeposu = null;
         if (rol == Rol.GOREVLI) {
+            gorevliHesapDeposu = VarsayilanGorevliler.kaliciDepoyuHazirla(
+                    veriKlasoru.resolve("gorevli-hesaplar.dat"));
             gorevli = GorevliGirisPaneliKonsol.girisYap(
                     scanner,
-                    new DosyaGorevliHesapDeposu(
-                            veriKlasoru.resolve("gorevli-hesaplar.dat")));
+                    gorevliHesapDeposu);
             if (gorevli == null) {
                 return;
             }
         }
 
-        new AnaPencereKonsol(scanner, rol, takipServisi, musteriServisi, kargoServisi, gorevli)
+        new AnaPencereKonsol(
+                scanner,
+                rol,
+                takipServisi,
+                musteriServisi,
+                kargoServisi,
+                gorevli,
+                gorevliHesapDeposu)
                 .calistir();
     }
 

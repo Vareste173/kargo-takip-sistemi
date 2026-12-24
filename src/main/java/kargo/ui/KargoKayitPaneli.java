@@ -19,13 +19,15 @@ import javax.swing.table.TableRowSorter;
 import kargo.kargo.Kargo;
 import kargo.kargo.KargoHareketi;
 import kargo.kargo.KargoListeleyebilir;
+import kargo.kargo.KargoOzelligi;
 
 public class KargoKayitPaneli extends JPanel {
 
     private static final long serialVersionUID = 1L;
     private static final String[] SUTUNLAR = {
         "Takip numarası", "Gönderici", "Gönderici telefonu",
-        "Alıcı", "Alıcı telefonu", "İçerik", "Durum", "Şube"
+        "Alıcı", "Alıcı telefonu", "Özellikler",
+        "Varış şubesi", "Durum", "Şube"
     };
 
     private final KargoListeleyebilir kargoYonetimi;
@@ -57,7 +59,7 @@ public class KargoKayitPaneli extends JPanel {
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
         JPanel aracCubugu = new JPanel(new BorderLayout(8, 0));
-        arama.setToolTipText("Takip no, kişi, telefon veya içerik ile filtrele");
+        arama.setToolTipText("Takip no, kişi, telefon veya şubeyle filtrele");
         aracCubugu.add(arama, BorderLayout.CENTER);
         JButton yenile = new JButton("Yenile");
         yenile.addActionListener(e -> yenile());
@@ -68,7 +70,7 @@ public class KargoKayitPaneli extends JPanel {
         tablo.setRowSorter(siralayici);
         tablo.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         tablo.setFillsViewportHeight(true);
-        int[] sutunGenislikleri = {150, 150, 130, 150, 130, 220, 130, 170};
+        int[] sutunGenislikleri = {150, 150, 130, 150, 130, 180, 180, 180, 250};
         for (int i = 0; i < sutunGenislikleri.length; i++) {
             tablo.getColumnModel().getColumn(i).setPreferredWidth(sutunGenislikleri[i]);
         }
@@ -105,9 +107,16 @@ public class KargoKayitPaneli extends JPanel {
                 kargo.getGonderici().getTelefon(),
                 kargo.getAlici().getAdSoyad(),
                 kargo.getAlici().getTelefon(),
-                kargo.getIcerik(),
+                String.join(", ", kargo.getOzellikler().stream()
+                        .map(KargoOzelligi::toString)
+                        .toList()),
+                kargo.getVarisKonumu() == null
+                        ? "Belirtilmedi"
+                        : kargo.getVarisKonumu().getSubeAdi(),
                 kargo.getGuncelDurum().toString(),
-                sonHareket.getKonum().getSubeAdi()
+                sonHareket.getKonum().getSehir()
+                        + " / " + sonHareket.getKonum().getIlce()
+                        + " / " + sonHareket.getKonum().getSubeAdi()
             });
         }
         filtrele();

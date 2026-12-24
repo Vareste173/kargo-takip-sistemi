@@ -2,6 +2,7 @@ package kargo.ui;
 
 import java.util.Optional;
 import java.util.Scanner;
+import java.util.UUID;
 
 import kargo.kargo.DagitimGorevlisi;
 import kargo.kargo.KargoGorevlisi;
@@ -31,7 +32,8 @@ public final class GorevliGirisPaneliKonsol {
                 case "1" -> {
                     KargoGorevlisi gorevli = kayitOl(scanner, hesapDeposu);
                     if (gorevli != null) {
-                        return gorevli;
+                        System.out.println(
+                                "Görevli kaydedildi. Başka görevli ekleyebilir veya giriş yapabilirsiniz.");
                     }
                 }
                 case "2" -> {
@@ -52,20 +54,26 @@ public final class GorevliGirisPaneliKonsol {
             Scanner scanner,
             GorevliHesapDeposu hesapDeposu) {
         String adSoyad = oku(scanner, "Ad soyad: ");
-        String subeAdi = oku(scanner, "Şube adı: ");
+        String sehir = sehirOku(scanner);
+        String subeAdi = sehir == null ? null : subeOku(scanner, sehir);
         GorevliTuru tur = turOku(scanner);
-        if (adSoyad == null || subeAdi == null || tur == null) {
+        if (adSoyad == null || sehir == null || subeAdi == null || tur == null) {
             return null;
         }
         try {
-            Optional<GorevliHesabi> mevcut = hesapDeposu.bul(adSoyad, subeAdi);
+            Optional<GorevliHesabi> mevcut = hesapDeposu.bul(adSoyad, sehir, subeAdi);
             if (mevcut.isPresent()) {
                 System.out.println("Bu ad soyad ve şube ile kayıtlı hesap zaten var.");
                 return null;
             }
-            String sicilNo = "HESAP-" + Math.abs(
-                    (adSoyad.trim() + "|" + subeAdi.trim()).hashCode());
-            GorevliHesabi hesap = new GorevliHesabi(adSoyad, subeAdi, tur, sicilNo);
+            String sicilNo = "HESAP-" + UUID.randomUUID();
+            GorevliHesabi hesap = new GorevliHesabi(
+                    adSoyad,
+                    sehir,
+                    TurkiyeSubeleri.ilceyiGetir(sehir, subeAdi),
+                    subeAdi,
+                    tur,
+                    sicilNo);
             hesapDeposu.kaydet(hesap);
             return gorevliOlustur(hesap);
         } catch (IllegalArgumentException e) {
@@ -78,11 +86,12 @@ public final class GorevliGirisPaneliKonsol {
             Scanner scanner,
             GorevliHesapDeposu hesapDeposu) {
         String adSoyad = oku(scanner, "Ad soyad: ");
-        String subeAdi = oku(scanner, "Şube adı: ");
-        if (adSoyad == null || subeAdi == null) {
+        String sehir = sehirOku(scanner);
+        String subeAdi = sehir == null ? null : subeOku(scanner, sehir);
+        if (adSoyad == null || sehir == null || subeAdi == null) {
             return null;
         }
-        Optional<GorevliHesabi> hesap = hesapDeposu.bul(adSoyad, subeAdi);
+        Optional<GorevliHesabi> hesap = hesapDeposu.bul(adSoyad, sehir, subeAdi);
         if (hesap.isEmpty()) {
             System.out.println("Ad soyad veya şube bulunamadı.");
             return null;
@@ -110,7 +119,7 @@ public final class GorevliGirisPaneliKonsol {
     }
 
     private static KargoGorevlisi gorevliOlustur(GorevliHesabi hesap) {
-        Konum sube = new Konum("Belirtilmedi", "Belirtilmedi", hesap.getSubeAdi());
+        Konum sube = new Konum(hesap.getSehir(), hesap.getIlce(), hesap.getSubeAdi());
         if (hesap.getTur() == GorevliTuru.DAGITIM_GOREVLISI) {
             return new DagitimGorevlisi(
                     hesap.getAdSoyad(), "0000000000", hesap.getSicilNo(), sube);
@@ -122,5 +131,37 @@ public final class GorevliGirisPaneliKonsol {
     private static String oku(Scanner scanner, String soru) {
         System.out.print(soru);
         return scanner.hasNextLine() ? scanner.nextLine() : null;
+    }
+
+    private static String sehirOku(Scanner scanner) {
+        return secenekOku(scanner, "İl seçin:", TurkiyeSubeleri.sehirleriGetir());
+    }
+
+    private static String subeOku(Scanner scanner, String sehir) {
+        return secenekOku(scanner, "Şube seçin:", TurkiyeSubeleri.subeleriGetir(sehir));
+    }
+
+    private static String secenekOku(
+            Scanner scanner,
+            String baslik,
+            java.util.List<String> secenekler) {
+        while (true) {
+            System.out.println(baslik);
+            for (int i = 0; i < secenekler.size(); i++) {
+                System.out.println((i + 1) + ". " + secenekler.get(i));
+            }
+            System.out.print("Seçiminiz: ");
+            if (!scanner.hasNextLine()) {
+                return null;
+            }
+            try {
+                int secim = Integer.parseInt(scanner.nextLine().trim()) - 1;
+                if (secim >= 0 && secim < secenekler.size()) {
+                    return secenekler.get(secim);
+                }
+            } catch (NumberFormatException ignored) {
+            }
+            System.out.println("Geçersiz seçim.");
+        }
     }
 }

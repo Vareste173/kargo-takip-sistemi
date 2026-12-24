@@ -1,6 +1,6 @@
 # Kargo Takip ve Yönetim Sistemi
 
-Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, **konsol tabanlı** bir kargo takip ve yönetim sistemi.
+Nesneye Yönelik Programlama Laboratuvarı dönem projesi. Java ile geliştirilen, konsol ve Swing arayüzleri bulunan bir kargo takip ve yönetim sistemi.
 
 ## Grup Üyeleri
 
@@ -19,20 +19,31 @@ Ayrıntılı görev listesi: [`docs/GOREV_DAGILIMI.md`](docs/GOREV_DAGILIMI.md)
 - Takip numarası ile kargo bilgisi ve güncel durum sorgulama
 - Kargo görevlisi tarafından kargo durumunun ve konumunun güncellenmesi
 - Kargo hareketlerinin log olarak tutulması ve görüntülenmesi
-- Görevli kayıt/giriş ekranı ve şube/dağıtım görevlisi seçimi
-- Kargo, müşteri ve görevli hesaplarının Swing/konsol kapanınca da kalıcı tutulması
-- Dağıtım görevlisine yalnızca atanmış dağıtım kargolarının gösterilmesi
+- Görevli kayıt/giriş ekranında 81 il ve tüm gerçek ilçelerine göre şube seçimi; eski merkez şube hesapları da desteklenir
+- Başlangıç görevli listesi ve sonradan kaydedilen görevli hesaplarının dosyada kalıcı tutulması
+- Şube görevlisinin dağıtıma çıkarırken aynı şubedeki dağıtım görevlisini seçmesi
+- Dağıtım görevlisine yalnızca kendisine atanmış dağıtım kargolarının gösterilmesi
+- Kargo giriş yapan şubede doğrudan “Şubede” durumuyla oluşturulur; gönderici adresi görevlinin şube bölgesiyle eşleşmelidir
+- Hareketler: Şubede → Şubeden çıktı → Transfer merkezine giriyor → Transfer merkezinde → Dağıtım şubesine gidiyor → Dağıtım şubesinde → Dağıtımda → Teslim edildi
+- Sevk sonrası işlem yetkisi kargonun kalıcı kayıttaki güncel konumuna göre doğrulanır; önceki şube artık işlem yapamaz
+- Transfer ve dağıtım şubesine sevklerde hedef il/ilçe girilir; dağıtım şubesi alıcının kayıtlı varış şubesiyle eşleşmelidir
 - Dört haneli teslim koduyla teslim doğrulama ve teslim edilemedi akışı
-- Her kargo için içerik bilgisinin ve gönderiye özgü alıcı/gönderici bilgilerinin saklanması
-- Kargo görevlisi ekranında takip numarası, kişi, içerik ve şubeye göre filtrelenebilir kargo listesi
-- Müşteri aramasında ilgili kargoların güzergâhının ve tarihli durum hareketlerinin oklarla görsel akışta gösterilmesi
+- Kargo oluştururken gönderici ve alıcı il/ilçelerinin seçilmesi; adres alanlarının bu seçimlerden oluşturulması ve çıkış şubesinin ilçe eşleşmesiyle kontrolü
+- İçerik ve açıklama alanları yerine taşıma özelliklerinin (kırılabilir/ağır vb.) seçilmesi
+- Oluşturulan takip kodunun panoya otomatik kopyalanması ve kopyalamanın doğrulanması
+- Transfer ve dağıtım hedeflerinin elle yazmak yerine tüm ilçe şubeleri listesinden seçilmesi
+- Durum güncellemede hedef ilin seçilmesinin ardından yalnızca o ile ait şubelerin listelenmesi
+- Takip kodu sorgusunda gönderici/alıcı özetinin ve tüm kargo aşamalarının numaralı kartlarla gösterilmesi
+- Kargo görevlisi ekranında takip numarası, kişi, telefon ve şubeye göre filtrelenebilir kargo listesi
+- Görevli müşteri işlemlerinde telefon numarasıyla gönderilen/alınan kargoların sayılı gruplar, takip kodu özetleri ve seçilebilir detay akışıyla gösterilmesi
+- Kargo detayında teslim kodunun gönderici/alıcı bilgilerinden sonra, hareket şemasından önce gösterilmesi
 - Durum güncellemelerinde görevlinin bağlı olduğu şubenin korunması
 
 ## Kullanıcı Rolleri
 
 Uygulama açılışında rol seçilir.
 
-- **Şube görevlisi:** Müşteri kaydı arar, kargo oluşturur ve kargo durumunu günceller.
+- **Şube görevlisi:** Telefon numarasıyla müşterinin gönderdiği ve aldığı kargoları arar, takip koduyla kargo taraflarını ve tüm hareketleri sorgular, kargo oluşturur ve kargo durumunu günceller.
 - **Dağıtım görevlisi:** Kendisine atanmış dağıtım kargolarını görür, teslim kodunu doğrular veya kargoyu şubeye döndürür.
 - **Gönderici / Alıcı (müşteri):** Yalnızca takip numarası ile kargo bilgisini ve hareket geçmişini görür.
 

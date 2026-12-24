@@ -1,9 +1,18 @@
 package kargo.ui;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.nio.file.Path;
 
+import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
 import javax.swing.JTabbedPane;
 import javax.swing.SwingUtilities;
 
@@ -38,6 +47,24 @@ public class AnaPencere extends JFrame {
             KargoYonetilebilir kargoServisi,
             KargoListeleyebilir kargoListeleyici,
             KargoGorevlisi gorevli) {
+        this(
+                rol,
+                takipServisi,
+                musteriServisi,
+                kargoServisi,
+                kargoListeleyici,
+                gorevli,
+                null);
+    }
+
+    public AnaPencere(
+            Rol rol,
+            KargoSorgulanabilir takipServisi,
+            MusteriYonetilebilir musteriServisi,
+            KargoYonetilebilir kargoServisi,
+            KargoListeleyebilir kargoListeleyici,
+            KargoGorevlisi gorevli,
+            GorevliHesapDeposu gorevliHesapDeposu) {
         super("Kargo Takip Sistemi");
         if (rol == null || takipServisi == null) {
             throw new IllegalArgumentException("Rol ve takip servisi boş olamaz.");
@@ -49,6 +76,7 @@ public class AnaPencere extends JFrame {
         }
 
         JTabbedPane sekmeler = new JTabbedPane();
+        sekmeler.setFont(sekmeler.getFont().deriveFont(Font.BOLD, 13f));
         if (gorevli instanceof DagitimGorevlisi) {
             sekmeler.addTab("Dağıtım Kargoları", new DagitimPaneli(kargoServisi, gorevli));
         } else if (rol == Rol.GOREVLI) {
@@ -58,7 +86,11 @@ public class AnaPencere extends JFrame {
             sekmeler.addTab(
                     "Kargo İşlemleri",
                     new KargoPaneli(
-                            kargoServisi, kargoListeleyici, musteriServisi, gorevli));
+                            kargoServisi,
+                            kargoListeleyici,
+                            musteriServisi,
+                            gorevli,
+                            gorevliHesapDeposu));
         }
         if (!(gorevli instanceof DagitimGorevlisi)) {
             sekmeler.addTab(
@@ -68,7 +100,8 @@ public class AnaPencere extends JFrame {
 
         add(sekmeler);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
-        setSize(720, 520);
+        setMinimumSize(new java.awt.Dimension(760, 560));
+        setSize(900, 680);
         setLocationRelativeTo(null);
     }
 
@@ -93,39 +126,81 @@ public class AnaPencere extends JFrame {
         }
 
         KargoGorevlisi gorevli = null;
+        GorevliHesapDeposu gorevliHesapDeposu = null;
         if (rol == Rol.GOREVLI) {
-            gorevli = GorevliGirisPaneli.girisYap(
-                    new DosyaGorevliHesapDeposu(
-                            veriKlasoru.resolve("gorevli-hesaplar.dat")));
+            gorevliHesapDeposu = VarsayilanGorevliler.kaliciDepoyuHazirla(
+                    veriKlasoru.resolve("gorevli-hesaplar.dat"));
+            gorevli = GorevliGirisPaneli.girisYap(gorevliHesapDeposu);
             if (gorevli == null) {
                 return;
             }
         }
 
         new AnaPencere(
-                rol, takipServisi, musteriServisi, kargoServisi, kargoServisi, gorevli)
+                rol,
+                takipServisi,
+                musteriServisi,
+                kargoServisi,
+                kargoServisi,
+                gorevli,
+                gorevliHesapDeposu)
                 .setVisible(true);
     }
 
     /** Müşteri / Görevli seçimi. Pencere kapatılırsa null döner. */
     private static Rol rolSec() {
-        Object[] secenekler = {"Müşteri", "Görevli"};
-        int secim = JOptionPane.showOptionDialog(
+        JPanel secimPaneli = new JPanel(new BorderLayout(0, 18));
+        secimPaneli.setBorder(BorderFactory.createEmptyBorder(18, 18, 10, 18));
+
+        JPanel baslik = new JPanel(new GridLayout(0, 1, 0, 6));
+        baslik.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        baslik.setBackground(new Color(0xE8F1FA));
+        JLabel baslikEtiketi = new JLabel("Kargo Takip Sistemi");
+        baslikEtiketi.setHorizontalAlignment(JLabel.CENTER);
+        baslikEtiketi.setFont(baslikEtiketi.getFont().deriveFont(Font.BOLD, 22f));
+        JLabel altBaslik = new JLabel("Devam etmek için kullanıcı türünüzü seçin.");
+        altBaslik.setHorizontalAlignment(JLabel.CENTER);
+        baslik.add(baslikEtiketi);
+        baslik.add(altBaslik);
+        secimPaneli.add(baslik, BorderLayout.NORTH);
+
+        JRadioButton musteri = rolSecimKarti("Müşteri", "Kargo takibi ve gönderi bilgileri");
+        JRadioButton gorevli = rolSecimKarti("Görevli", "Şube ve dağıtım işlemleri");
+        ButtonGroup roller = new ButtonGroup();
+        roller.add(musteri);
+        roller.add(gorevli);
+        musteri.setSelected(true);
+        JPanel secenekler = new JPanel(new GridLayout(1, 2, 12, 0));
+        secenekler.add(musteri);
+        secenekler.add(gorevli);
+        secimPaneli.add(secenekler, BorderLayout.CENTER);
+
+        int sonuc = JOptionPane.showConfirmDialog(
                 null,
-                "Lütfen rolünüzü seçin:",
+                secimPaneli,
                 "Kargo Takip Sistemi",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                secenekler,
-                secenekler[0]);
-        if (secim == 0) {
-            return Rol.MUSTERI;
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (sonuc != JOptionPane.OK_OPTION) {
+            return null;
         }
-        if (secim == 1) {
-            return Rol.GOREVLI;
-        }
-        return null;
+        return gorevli.isSelected() ? Rol.GOREVLI : Rol.MUSTERI;
+    }
+
+    private static JRadioButton rolSecimKarti(String baslik, String aciklama) {
+        JRadioButton secim = new JRadioButton(
+                "<html><div style='text-align:center'><b style='font-size:15px'>"
+                        + baslik + "</b><br><br>" + aciklama + "</div></html>");
+        secim.setHorizontalAlignment(JRadioButton.CENTER);
+        secim.setVerticalTextPosition(JRadioButton.BOTTOM);
+        secim.setHorizontalTextPosition(JRadioButton.CENTER);
+        secim.setPreferredSize(new java.awt.Dimension(220, 100));
+        secim.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xB0BEC5)),
+                BorderFactory.createEmptyBorder(14, 12, 14, 12)));
+        secim.setBackground(Color.WHITE);
+        secim.setOpaque(true);
+        return secim;
     }
 
 }

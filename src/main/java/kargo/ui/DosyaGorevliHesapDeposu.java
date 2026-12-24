@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.List;
 
 public class DosyaGorevliHesapDeposu implements GorevliHesapDeposu {
 
@@ -22,7 +23,16 @@ public class DosyaGorevliHesapDeposu implements GorevliHesapDeposu {
             throw new IllegalArgumentException("Görevli hesap dosyası boş olamaz.");
         }
         this.dosya = dosya;
-        this.hesaplar = oku();
+        this.hesaplar = new HashMap<>();
+        boolean degisti = false;
+        for (GorevliHesabi kayit : oku().values()) {
+            GorevliHesabi guncel = TurkiyeSubeleri.eskiMerkezHesabiniDuzelt(kayit);
+            hesaplar.put(anahtar(guncel.getAdSoyad(), guncel.getSubeAdi()), guncel);
+            degisti |= guncel != kayit;
+        }
+        if (degisti) {
+            yaz();
+        }
     }
 
     @Override
@@ -40,6 +50,21 @@ public class DosyaGorevliHesapDeposu implements GorevliHesapDeposu {
             return Optional.empty();
         }
         return Optional.ofNullable(hesaplar.get(anahtar(adSoyad, subeAdi)));
+    }
+
+    @Override
+    public synchronized List<GorevliHesabi> gorevlileriGetir(
+            String sehir,
+            String subeAdi,
+            GorevliTuru tur) {
+        if (sehir == null || subeAdi == null || tur == null) {
+            return List.of();
+        }
+        return hesaplar.values().stream()
+                .filter(hesap -> sehir.equals(hesap.getSehir()))
+                .filter(hesap -> subeAdi.equals(hesap.getSubeAdi()))
+                .filter(hesap -> hesap.getTur() == tur)
+                .toList();
     }
 
     private Map<String, GorevliHesabi> oku() {

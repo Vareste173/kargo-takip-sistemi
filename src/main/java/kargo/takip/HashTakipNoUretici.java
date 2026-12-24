@@ -1,7 +1,8 @@
 package kargo.takip;
 
+import java.security.SecureRandom;
 import java.util.HashSet;
-import java.util.Objects;
+import java.util.Locale;
 import java.util.Set;
 
 import kargo.kargo.TakipNoUretici;
@@ -10,18 +11,17 @@ import kargo.musteri.Gonderici;
 
 public class HashTakipNoUretici implements TakipNoUretici {
     private final Set<String> uretilenNumaralar = new HashSet<>();
+    private final SecureRandom rastgele = new SecureRandom();
 
     @Override
     public String takipNoUret(Gonderici gonderici, Alici alici) {
         if (gonderici == null || alici == null) {
             throw new IllegalArgumentException("Gönderici ve alıcı boş olamaz");
         }
-        int deneme = 0;
         String takipNo;
         do {
-            int hash = Objects.hash(gonderici.getTelefon(), alici.getTelefon(),
-                    System.nanoTime(), deneme++);
-            takipNo = "TK" + String.format("%010d", Math.abs((long) hash));
+            long sayi = Math.floorMod(rastgele.nextLong(), 10_000_000_000L);
+            takipNo = String.format(Locale.ROOT, "TK%010d", sayi);
         } while (!uretilenNumaralar.add(takipNo));
         return takipNo;
     }

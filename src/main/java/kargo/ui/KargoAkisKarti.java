@@ -38,18 +38,48 @@ final class KargoAkisKarti extends JPanel {
                 BorderFactory.createEmptyBorder(10, 10, 10, 10)));
 
         add(baslik(kargo), BorderLayout.NORTH);
-        JPanel akis = new JPanel(new BorderLayout(8, 8));
+        JPanel akis = new JPanel();
+        akis.setLayout(new javax.swing.BoxLayout(akis, javax.swing.BoxLayout.Y_AXIS));
         akis.setOpaque(false);
-        akis.add(guzergah(kargo), BorderLayout.NORTH);
-        akis.add(hareketAkisi(kargo.getHareketler()), BorderLayout.CENTER);
+        JPanel guzergah = guzergah(kargo);
+        guzergah.setAlignmentX(Component.LEFT_ALIGNMENT);
+        akis.add(guzergah);
+        if (kargo.teslimKoduGonderildiMi()) {
+            JPanel kod = teslimKoduPaneli(kargo);
+            kod.setAlignmentX(Component.LEFT_ALIGNMENT);
+            akis.add(javax.swing.Box.createVerticalStrut(8));
+            akis.add(kod);
+        }
+        JPanel hareketler = hareketAkisi(kargo.getHareketler());
+        hareketler.setAlignmentX(Component.LEFT_ALIGNMENT);
+        akis.add(javax.swing.Box.createVerticalStrut(8));
+        akis.add(hareketler);
         add(akis, BorderLayout.CENTER);
+    }
+
+    private JPanel teslimKoduPaneli(Kargo kargo) {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(new Color(0xE8F5E9));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xA5D6A7)),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        JLabel kod = new JLabel("Teslim kodu: " + kargo.getTeslimKodu());
+        kod.setFont(kod.getFont().deriveFont(java.awt.Font.BOLD, 16f));
+        kod.setForeground(SECILI_RENK);
+        panel.add(kod, BorderLayout.CENTER);
+        return panel;
     }
 
     private JPanel baslik(Kargo kargo) {
         JPanel panel = new JPanel(new BorderLayout(8, 0));
         panel.setOpaque(false);
         JLabel takip = new JLabel(
-                "Takip: " + kargo.getTakipNo() + "  |  İçerik: " + kargo.getIcerik());
+                "Takip: " + kargo.getTakipNo() + "  |  Özellikler: "
+                        + (kargo.getOzellikler().isEmpty()
+                                ? "Belirtilmedi"
+                                : String.join(", ", kargo.getOzellikler().stream()
+                                        .map(Object::toString)
+                                        .toList())));
         takip.setFont(takip.getFont().deriveFont(java.awt.Font.BOLD));
         panel.add(takip, BorderLayout.CENTER);
 
