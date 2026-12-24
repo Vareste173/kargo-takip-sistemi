@@ -2,7 +2,9 @@ package kargo.kargo;
 /* Kargo sınıfı, kargo bilgilerini ve hareketlerini saklar. */
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import kargo.musteri.Alici;
 import kargo.musteri.Gonderici;
@@ -13,8 +15,12 @@ public class Kargo implements Serializable {
 
     private final String takipNo;
     private final String icerik;
+    private final String aciklama;
+    private final Set<KargoOzelligi> ozellikler;
+    private final Konum varisKonumu;
     private String teslimKodu;
     private boolean teslimKoduGonderildi;
+    private String dagitimGorevlisiSicilNo;
     private final Gonderici gonderici;
     private final Alici alici;
     private final List<KargoHareketi> hareketler;
@@ -40,8 +46,58 @@ public class Kargo implements Serializable {
             KargoHareketi ilkHareket,
             String icerik,
             String teslimKodu) {
+        this(
+                takipNo,
+                gonderici,
+                alici,
+                ilkHareket,
+                icerik,
+                "Açıklama belirtilmedi",
+                Set.of(),
+                teslimKodu);
+    }
+
+    public Kargo(
+            String takipNo,
+            Gonderici gonderici,
+            Alici alici,
+            KargoHareketi ilkHareket,
+            String icerik,
+            String aciklama,
+            Set<KargoOzelligi> ozellikler,
+            String teslimKodu) {
+        this(
+                takipNo,
+                gonderici,
+                alici,
+                ilkHareket,
+                icerik,
+                aciklama,
+                ozellikler,
+                null,
+                teslimKodu);
+    }
+
+    public Kargo(
+            String takipNo,
+            Gonderici gonderici,
+            Alici alici,
+            KargoHareketi ilkHareket,
+            String icerik,
+            String aciklama,
+            Set<KargoOzelligi> ozellikler,
+            Konum varisKonumu,
+            String teslimKodu) {
         this.takipNo = zorunlu(takipNo, "Takip numarası");
-        this.icerik = zorunlu(icerik, "Kargo içeriği");
+        this.icerik = istegeBagli(icerik);
+        this.aciklama = istegeBagli(aciklama);
+        if (ozellikler == null || ozellikler.stream().anyMatch(ozellik -> ozellik == null)) {
+            throw new IllegalArgumentException("Kargo özellikleri geçersiz.");
+        }
+        this.ozellikler = ozellikler.isEmpty()
+                ? Set.of()
+                : Set.copyOf(EnumSet.copyOf(ozellikler));
+        this.varisKonumu = varisKonumu;
         if (gonderici == null) {
             throw new IllegalArgumentException("Gönderici boş olamaz.");
         }
@@ -65,7 +121,19 @@ public class Kargo implements Serializable {
     }
 
     public String getIcerik() {
-        return icerik == null ? "İçerik belirtilmedi" : icerik;
+        return icerik == null ? "" : icerik;
+    }
+
+    public String getAciklama() {
+        return aciklama == null ? "" : aciklama;
+    }
+
+    public Set<KargoOzelligi> getOzellikler() {
+        return ozellikler == null ? Set.of() : ozellikler;
+    }
+
+    public Konum getVarisKonumu() {
+        return varisKonumu;
     }
 
     public String getTeslimKodu() {
@@ -74,6 +142,17 @@ public class Kargo implements Serializable {
 
     public boolean teslimKoduGonderildiMi() {
         return teslimKoduGonderildi;
+    }
+
+    public String getDagitimGorevlisiSicilNo() {
+        return dagitimGorevlisiSicilNo;
+    }
+
+    public void dagitimGorevlisiniAta(String sicilNo) {
+        if (sicilNo != null && sicilNo.isBlank()) {
+            throw new IllegalArgumentException("Dağıtım görevlisi sicil numarası boş olamaz.");
+        }
+        dagitimGorevlisiSicilNo = sicilNo == null ? null : sicilNo.trim();
     }
 
     public void teslimKoduAta(String teslimKodu) {
@@ -97,6 +176,10 @@ public class Kargo implements Serializable {
         return List.copyOf(hareketler);
     }
 
+    public Konum getGuncelKonum() {
+        return hareketler.get(hareketler.size() - 1).getKonum();
+    }
+
     public void hareketEkle(KargoHareketi hareket) {
         if (hareket == null) {
             throw new IllegalArgumentException("Kargo hareketi boş olamaz.");
@@ -109,7 +192,7 @@ public class Kargo implements Serializable {
     public String toString() {
         return "Kargo{"
                 + "takipNo='" + takipNo + '\''
-                + ", icerik='" + getIcerik() + '\''
+                + ", ozellikler=" + getOzellikler()
                 + ", gonderici='" + gonderici.getAdSoyad() + '\''
                 + ", alici='" + alici.getAdSoyad() + '\''
                 + ", guncelDurum=" + guncelDurum
@@ -122,6 +205,10 @@ public class Kargo implements Serializable {
             throw new IllegalArgumentException(alanAdi + " boş olamaz.");
         }
         return deger.trim();
+    }
+
+    private static String istegeBagli(String deger) {
+        return deger == null ? "" : deger.trim();
     }
 
     private static String teslimKodu(String deger) {

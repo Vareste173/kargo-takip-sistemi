@@ -28,6 +28,11 @@ public class Konum implements Serializable {
         return subeAdi;
     }
 
+    @Override
+    public String toString() {
+        return sehir + " / " + ilce + " / " + subeAdi;
+    }
+
     private static String zorunlu(String deger, String alanAdi) {
         if (deger == null || deger.isBlank()) {
             throw new IllegalArgumentException(alanAdi + " boş olamaz.");

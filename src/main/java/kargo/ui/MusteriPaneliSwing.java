@@ -2,35 +2,33 @@ package kargo.ui;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.util.List;
-import java.util.Optional;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
 import kargo.kargo.Kargo;
 import kargo.kargo.KargoListeleyebilir;
-import kargo.musteri.Alici;
-import kargo.musteri.Gonderici;
 import kargo.musteri.MusteriYonetilebilir;
 
 /**
- * Kargo görevlisinin gönderici veya alıcı kaydı aradığı pencere paneli.
+ * Kargo görevlisinin telefon numarasıyla müşterinin gönderi geçmişini aradığı panel.
  * İş kurallarını bilmez, yalnızca {@link MusteriYonetilebilir} arayüzünü kullanır.
  */
 public class MusteriPaneliSwing extends JPanel {
 
     private static final long serialVersionUID = 1L;
-    private static final Color BASARI_RENGI = new Color(0x2E7D32);
     private static final Color HATA_RENGI = new Color(0xC62828);
 
     private final transient MusteriYonetilebilir yonetim;
@@ -50,126 +48,176 @@ public class MusteriPaneliSwing extends JPanel {
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        add(aramaPaneli(), BorderLayout.CENTER);
+        add(aramaPaneli(), BorderLayout.NORTH);
+        JPanel sonuc = new JPanel();
+        sonuc.setLayout(new BoxLayout(sonuc, BoxLayout.Y_AXIS));
+        sonuc.setBorder(BorderFactory.createEmptyBorder(12, 4, 12, 4));
+        JScrollPane kaydirma = new JScrollPane(sonuc);
+        kaydirma.setBorder(BorderFactory.createLineBorder(new Color(0xCFD8DC)));
+        add(kaydirma, BorderLayout.CENTER);
+        this.sonuc = sonuc;
         add(durumEtiketi, BorderLayout.SOUTH);
     }
 
+    private final JPanel sonuc;
+
     private JPanel aramaPaneli() {
-        JPanel panel = new JPanel(new BorderLayout(8, 8));
+        JPanel panel = new JPanel(new BorderLayout(8, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(4, 4, 8, 4));
+        JPanel baslikAlani = new JPanel(new BorderLayout(0, 4));
+        JLabel baslik = new JLabel("Müşteri Kargo Geçmişi", SwingConstants.CENTER);
+        baslik.setFont(baslik.getFont().deriveFont(Font.BOLD, 20f));
+        JLabel altBaslik = new JLabel(
+                "Telefon numarasıyla gönderilen ve alınan kargoları görüntüleyin.",
+                SwingConstants.CENTER);
+        altBaslik.setForeground(new Color(0x546E7A));
+        baslikAlani.add(baslik, BorderLayout.NORTH);
+        baslikAlani.add(altBaslik, BorderLayout.SOUTH);
+        panel.add(baslikAlani, BorderLayout.NORTH);
 
         JPanel ust = new JPanel(new GridBagLayout());
-        JComboBox<String> tur = new JComboBox<>(new String[] {"Gönderici", "Alıcı"});
+        ust.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xCFD8DC)),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)));
+        ust.setBackground(Color.WHITE);
         GridBagConstraints c = new GridBagConstraints();
         c.insets = new Insets(4, 4, 4, 4);
         c.gridx = 0;
         c.gridy = 0;
-        ust.add(new JLabel("Kayıt türü"), c);
+        c.anchor = GridBagConstraints.WEST;
+        ust.add(new JLabel("Telefon numarası"), c);
+        JTextField telefon = new JTextField(22);
+        telefon.setToolTipText("Gönderici veya alıcı olarak kullanılan telefon numarası");
         c.gridx = 1;
-        ust.add(tur, c);
-        JTextField telefon = alanEkle(ust, "Telefon", 1);
-
-        JPanel sonuc = new JPanel();
-        sonuc.setLayout(new javax.swing.BoxLayout(sonuc, javax.swing.BoxLayout.Y_AXIS));
-        sonuc.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
-        JTextArea kisiBilgisi = new JTextArea(3, 30);
-        kisiBilgisi.setEditable(false);
-        kisiBilgisi.setLineWrap(true);
-        kisiBilgisi.setWrapStyleWord(true);
-        kisiBilgisi.setAlignmentX(LEFT_ALIGNMENT);
-        JPanel kargoAkislari = new JPanel();
-        kargoAkislari.setLayout(
-                new javax.swing.BoxLayout(kargoAkislari, javax.swing.BoxLayout.Y_AXIS));
-        kargoAkislari.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
-        kargoAkislari.setAlignmentX(LEFT_ALIGNMENT);
-        sonuc.add(kisiBilgisi);
-        sonuc.add(new JLabel("Kargo hareket akışları"));
-        sonuc.add(kargoAkislari);
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        ust.add(telefon, c);
 
         JButton ara = new JButton("Ara");
+        ara.setBackground(new Color(0xE3F2FD));
         ara.addActionListener(e -> {
-            if ("Gönderici".equals(tur.getSelectedItem())) {
-                Optional<Gonderici> bulunan = yonetim.gondericiBul(telefon.getText());
-                if (bulunan.isPresent()) {
-                    Gonderici g = bulunan.get();
-                    kisiBilgisi.setText("Ad soyad : " + g.getAdSoyad()
-                            + "\nTelefon  : " + g.getTelefon()
-                            + "\nAdres    : " + g.getAdres());
-                    kargoAkislariniGoster(
-                            kargoAkislari, kargoGecmisi.gondericiKargolari(g.getTelefon()));
-                    basari("Gönderici bulundu.");
-                } else {
-                    kisiBilgisi.setText("");
-                    kargoAkislariniGoster(kargoAkislari, List.of());
-                    hata("Bu telefon numarasıyla kayıtlı gönderici bulunamadı.");
-                }
-            } else {
-                Optional<Alici> bulunan = yonetim.aliciBul(telefon.getText());
-                if (bulunan.isPresent()) {
-                    Alici a = bulunan.get();
-                    kisiBilgisi.setText("Ad soyad      : " + a.getAdSoyad()
-                            + "\nTelefon       : " + a.getTelefon()
-                            + "\nTeslim adresi : " + a.getTeslimAdresi());
-                    kargoAkislariniGoster(
-                            kargoAkislari, kargoGecmisi.aliciKargolari(a.getTelefon()));
-                    basari("Alıcı bulundu.");
-                } else {
-                    kisiBilgisi.setText("");
-                    kargoAkislariniGoster(kargoAkislari, List.of());
-                    hata("Bu telefon numarasıyla kayıtlı alıcı bulunamadı.");
-                }
-            }
+            musteriKargolariniAra(telefon.getText());
         });
-        butonEkle(ust, ara, 2);
+        telefon.addActionListener(e -> musteriKargolariniAra(telefon.getText()));
+        c.gridx = 2;
+        c.fill = GridBagConstraints.NONE;
+        c.weightx = 0;
+        ust.add(ara, c);
 
-        panel.add(ust, BorderLayout.NORTH);
-        panel.add(new JScrollPane(sonuc), BorderLayout.CENTER);
+        panel.add(ust, BorderLayout.CENTER);
         return panel;
     }
 
-    private void kargoAkislariniGoster(JPanel hedef, List<Kargo> kargolar) {
-        hedef.removeAll();
-        if (kargolar.isEmpty()) {
-            JLabel bosMesaj = new JLabel("Bu kişiyle ilişkili kargo kaydı bulunamadı.");
-            bosMesaj.setAlignmentX(LEFT_ALIGNMENT);
-            hedef.add(bosMesaj);
-        } else {
-            for (Kargo kargo : kargolar) {
-                hedef.add(new KargoAkisKarti(kargo));
-                hedef.add(javax.swing.Box.createVerticalStrut(8));
-            }
+    private void musteriKargolariniAra(String girilenTelefon) {
+        String telefon = girilenTelefon == null ? "" : girilenTelefon.trim();
+        sonuc.removeAll();
+        if (telefon.isEmpty()) {
+            sonuc.revalidate();
+            sonuc.repaint();
+            hata("Lütfen müşteri telefon numarasını girin.");
+            return;
         }
-        hedef.revalidate();
-        hedef.repaint();
+
+        List<Kargo> gonderdikleri = kargoGecmisi.gondericiKargolari(telefon);
+        List<Kargo> aldiklari = kargoGecmisi.aliciKargolari(telefon);
+        if (gonderdikleri.isEmpty() && aldiklari.isEmpty()) {
+            boolean kayitli = yonetim.gondericiBul(telefon).isPresent()
+                    || yonetim.aliciBul(telefon).isPresent();
+            if (kayitli) {
+                kategorileriGoster(telefon, gonderdikleri, aldiklari);
+                durumEtiketi.setText(" ");
+            } else {
+                JLabel mesaj = new JLabel(
+                        "Bu telefon numarasıyla ilişkili müşteri veya kargo kaydı bulunamadı.");
+                mesaj.setAlignmentX(LEFT_ALIGNMENT);
+                sonuc.add(mesaj);
+                hata("Kayıt bulunamadı.");
+            }
+        } else {
+            kategorileriGoster(telefon, gonderdikleri, aldiklari);
+            durumEtiketi.setText(" ");
+        }
+        sonuc.revalidate();
+        sonuc.repaint();
     }
 
-    private JTextField alanEkle(JPanel form, String etiket, int satir) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(4, 4, 4, 4);
-        c.gridy = satir;
-        c.gridx = 0;
-        c.anchor = GridBagConstraints.WEST;
-        form.add(new JLabel(etiket), c);
+    private void kategorileriGoster(
+            String telefon,
+            List<Kargo> gonderdikleri,
+            List<Kargo> aldiklari) {
+        JButton gonderdikleriButonu = gezinmeButonu(
+                "Gönderdiği kargolar (" + gonderdikleri.size() + ")");
+        gonderdikleriButonu.addActionListener(event -> kargoListesiniGoster(
+                telefon, "Gönderdiği kargolar", gonderdikleri));
+        sonuc.add(gonderdikleriButonu);
+        sonuc.add(Box.createVerticalStrut(10));
 
-        JTextField alan = new JTextField(20);
-        c.gridx = 1;
-        c.fill = GridBagConstraints.HORIZONTAL;
-        c.weightx = 1.0;
-        form.add(alan, c);
-        return alan;
+        JButton aldiklariButonu = gezinmeButonu(
+                "Aldığı kargolar (" + aldiklari.size() + ")");
+        aldiklariButonu.addActionListener(event -> kargoListesiniGoster(
+                telefon, "Aldığı kargolar", aldiklari));
+        sonuc.add(aldiklariButonu);
     }
 
-    private void butonEkle(JPanel form, JButton buton, int satir) {
-        GridBagConstraints c = new GridBagConstraints();
-        c.insets = new Insets(8, 4, 4, 4);
-        c.gridx = 1;
-        c.gridy = satir;
-        c.anchor = GridBagConstraints.WEST;
-        form.add(buton, c);
+    private void kargoListesiniGoster(
+            String telefon,
+            String grupBasligi,
+            List<Kargo> kargolar) {
+        sonuc.removeAll();
+        JButton geri = gezinmeButonu("← Müşteri kargo geçmişine dön");
+        geri.addActionListener(event -> musteriKargolariniAra(telefon));
+        sonuc.add(geri);
+        sonuc.add(Box.createVerticalStrut(12));
+
+        JLabel baslik = new JLabel(grupBasligi + " (" + kargolar.size() + ")");
+        baslik.setFont(baslik.getFont().deriveFont(Font.BOLD, 18f));
+        baslik.setAlignmentX(LEFT_ALIGNMENT);
+        sonuc.add(baslik);
+        sonuc.add(Box.createVerticalStrut(8));
+
+        for (Kargo kargo : kargolar) {
+            String satirMetni = "<html><b>Takip kodu: " + kargo.getTakipNo()
+                    + "</b><br>" + kargo.getGonderici().getAdSoyad()
+                    + " &nbsp;→&nbsp; " + kargo.getAlici().getAdSoyad() + "</html>";
+            JButton kargoButonu = gezinmeButonu(satirMetni);
+            kargoButonu.addActionListener(event ->
+                    kargoDetayiniGoster(telefon, grupBasligi, kargolar, kargo));
+            sonuc.add(kargoButonu);
+            sonuc.add(Box.createVerticalStrut(8));
+        }
+        sonuc.revalidate();
+        sonuc.repaint();
     }
 
-    private void basari(String mesaj) {
-        durumEtiketi.setForeground(BASARI_RENGI);
-        durumEtiketi.setText(mesaj);
+    private void kargoDetayiniGoster(
+            String telefon,
+            String grupBasligi,
+            List<Kargo> kargolar,
+            Kargo kargo) {
+        sonuc.removeAll();
+        JButton geri = gezinmeButonu("← " + grupBasligi + " listesine dön");
+        geri.addActionListener(event -> kargoListesiniGoster(
+                telefon, grupBasligi, kargolar));
+        sonuc.add(geri);
+        sonuc.add(Box.createVerticalStrut(12));
+        KargoAkisKarti kart = new KargoAkisKarti(kargo);
+        kart.setAlignmentX(LEFT_ALIGNMENT);
+        sonuc.add(kart);
+        sonuc.revalidate();
+        sonuc.repaint();
+    }
+
+    private JButton gezinmeButonu(String metin) {
+        JButton buton = new JButton(metin);
+        buton.setHorizontalAlignment(SwingConstants.LEFT);
+        buton.setBackground(Color.WHITE);
+        buton.setFocusPainted(false);
+        buton.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xCFD8DC)),
+                BorderFactory.createEmptyBorder(12, 14, 12, 14)));
+        buton.setAlignmentX(LEFT_ALIGNMENT);
+        buton.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 72));
+        return buton;
     }
 
     private void hata(String mesaj) {

@@ -2,13 +2,22 @@ package kargo.ui;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.datatransfer.Clipboard;
+import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.UnsupportedFlavorException;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.Scanner;
 
 import javax.swing.JLabel;
+import javax.swing.JButton;
+import javax.swing.JTextField;
+import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
 
 import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.Kargo;
@@ -22,6 +31,7 @@ import kargo.musteri.BellekMusteriDeposu;
 import kargo.musteri.Gonderici;
 import kargo.musteri.MusteriServisi;
 import kargo.takip.HashTakipNoUretici;
+import kargo.takip.TakipServisi;
 
 public class KargoMusteriKaydediciTest {
 
@@ -99,15 +109,209 @@ public class KargoMusteriKaydediciTest {
             throw new AssertionError("Kargo kayıtlı müşteri nesnelerini kullanmadı.");
         }
 
-        new KargoPaneli(
+        KargoPaneli panel = new KargoPaneli(
                 kargoServisi,
                 kargoServisi,
                 musteriServisi,
                 testGorevlisi());
+        String formMetni = bilesenMetniTopla(panel);
+        if (formMetni.contains("Gönderici adres:")
+                || formMetni.contains("Alıcı adres:")
+                || formMetni.contains("Kargo içeriği:")
+                || formMetni.contains("Kargo açıklaması:")) {
+            throw new AssertionError("Kargo formunda kaldırılması istenen alanlar hâlâ görünüyor.");
+        }
+        takipKodunuPanoyaKopyalamaTesti();
+        takipEkraniKartAkisiTesti();
+        musteriTelefonuylaGonderilenVeAlinanKargolarTesti();
+        hedefIlSecimiSubeleriFiltrelerTesti();
         telefonCakismasiVeAyrikKargoKayitlariTesti();
         terminalPaneliKayitTesti();
+        terminalSevkHedefiTesti();
 
         System.out.println("Kargo müşteri kaydı testleri başarılı.");
+    }
+
+    private static void takipKodunuPanoyaKopyalamaTesti() {
+        Clipboard pano = new Clipboard("test-panosu");
+        String beklenen = "TK-1234567890";
+        KargoPaneli.panoyaKopyala(pano, beklenen);
+        try {
+            String kopyalanan = (String) pano.getContents(null)
+                    .getTransferData(DataFlavor.stringFlavor);
+            if (!beklenen.equals(kopyalanan)) {
+                throw new AssertionError("Takip kodu panoda beklenen değer değil.");
+            }
+
+        } catch (UnsupportedFlavorException | IOException e) {
+            throw new AssertionError("Takip kodu panodan okunamadı.", e);
+        }
+    }
+
+    private static void takipEkraniKartAkisiTesti() {
+        BellekKargoDeposu depo = new BellekKargoDeposu();
+        KargoServisi servis = new KargoServisi(depo, new HashTakipNoUretici());
+        KargoGorevlisi gorevli = testGorevlisi();
+        String takipNo = servis.kargoOlustur(
+                new Gonderici("Kart Göndericisi", "5557770001", "Ankara"),
+                new Alici("Kart Alıcısı", "5557770002", "Malatya"),
+                gorevli);
+        TakipPaneliSwing panel = new TakipPaneliSwing(new TakipServisi(depo));
+        JTextField takipAlani = bilesenBul(panel, JTextField.class);
+        JButton sorgula = bilesenBul(panel, JButton.class);
+        takipAlani.setText(takipNo);
+        sorgula.doClick();
+
+        String gorunum = bilesenMetniTopla(panel);
+        if (!gorunum.contains("Şubede")
+                || !gorunum.contains("Güncel aşama")
+                || !gorunum.contains("Kart Göndericisi")
+                || !gorunum.contains("Kart Alıcısı")
+                || !gorunum.contains("GÖNDERİCİ")
+                || !gorunum.contains("ALICI")) {
+            throw new AssertionError(
+                    "Takip kodu sorgusu gönderici, alıcı ve aşama akışını göstermedi.");
+        }
+    }
+
+    private static void musteriTelefonuylaGonderilenVeAlinanKargolarTesti() {
+        String musteriTelefonu = "5557001234";
+        BellekKargoDeposu depo = new BellekKargoDeposu();
+        KargoServisi servis = new KargoServisi(depo, new HashTakipNoUretici());
+        KargoGorevlisi gorevli = testGorevlisi();
+        String gonderdigi = servis.kargoOlustur(
+                new Gonderici("Telefon Araması Müşterisi", musteriTelefonu, "Ankara"),
+                new Alici("Alıcı Bir", "5557001235", "İzmir"),
+                gorevli);
+        String aldigi = servis.kargoOlustur(
+                new Gonderici("Gönderici İki", "5557001236", "Bursa"),
+                new Alici("Telefon Araması Müşterisi", musteriTelefonu, "Konya"),
+                gorevli);
+        depo.bul(gonderdigi).teslimKoduAta("1357");
+        MusteriPaneliSwing panel = new MusteriPaneliSwing(
+                new MusteriServisi(new BellekMusteriDeposu()), servis);
+        JTextField telefon = bilesenBul(panel, JTextField.class);
+        JButton ara = bilesenBul(panel, JButton.class);
+        telefon.setText(musteriTelefonu);
+        ara.doClick();
+
+        String gorunum = bilesenMetniTopla(panel);
+        if (!gorunum.contains("Gönderdiği kargolar (1)")
+                || !gorunum.contains("Aldığı kargolar (1)")
+                || gorunum.contains(gonderdigi)
+                || gorunum.contains(aldigi)
+                || gorunum.contains("Telefon Araması Müşterisi")) {
+            throw new AssertionError(
+                    "Telefon araması başlangıçta yalnızca gönderi kategorilerini göstermedi.");
+        }
+
+        bilesenButonuBul(panel, "Gönderdiği kargolar (1)").doClick();
+        String kargoListesi = bilesenMetniTopla(panel);
+        if (!kargoListesi.contains(gonderdigi)
+                || !kargoListesi.contains("Telefon Araması Müşterisi")
+                || !kargoListesi.contains("Alıcı Bir")
+                || kargoListesi.contains("Kargo aşamaları")) {
+            throw new AssertionError(
+                    "Gönderi listesi yalnızca takip kodu ve gönderici/alıcı özetini göstermedi.");
+        }
+
+        bilesenButonuBul(panel, gonderdigi).doClick();
+        String kargoDetayi = bilesenMetniTopla(panel);
+        int teslimKoduSira = kargoDetayi.indexOf("Teslim kodu: 1357");
+        int asamalarSira = kargoDetayi.indexOf("Kargo aşamaları");
+        if (!kargoDetayi.contains("Şubede")
+                || teslimKoduSira < kargoDetayi.indexOf("Telefon Araması Müşterisi")
+                || asamalarSira <= teslimKoduSira) {
+            throw new AssertionError(
+                    "Kargo detayında teslim kodu aşama şemasından önce gösterilmedi.");
+        }
+    }
+
+    private static void hedefIlSecimiSubeleriFiltrelerTesti() {
+        KargoServisi servis = new KargoServisi(
+                new BellekKargoDeposu(), new HashTakipNoUretici());
+        KargoPaneli panel = new KargoPaneli(
+                servis,
+                servis,
+                new MusteriServisi(new BellekMusteriDeposu()),
+                testGorevlisi());
+        JComboBox<?> sehir = (JComboBox<?>) bilesenIsmineGore(panel, "hedef-sehir");
+        JComboBox<?> sube = (JComboBox<?>) bilesenIsmineGore(panel, "hedef-sube");
+
+        sehir.setSelectedItem("Malatya");
+        if (!comboSecenekVarMi(sube, "Battalgazi Şube")
+                || comboSecenekVarMi(sube, "Selçuklu Şube")) {
+            throw new AssertionError("Hedef şubeler seçilen ile göre filtrelenmedi.");
+        }
+        sehir.setSelectedItem("Konya");
+        if (!comboSecenekVarMi(sube, "Selçuklu Şube")
+                || comboSecenekVarMi(sube, "Battalgazi Şube")) {
+            throw new AssertionError("İl değişince hedef şube seçenekleri yenilenmedi.");
+        }
+    }
+
+    private static boolean comboSecenekVarMi(JComboBox<?> combo, String aranan) {
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            if (aranan.equals(combo.getItemAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Component bilesenIsmineGore(Component kapsayici, String ad) {
+        if (ad.equals(kapsayici.getName())) {
+            return kapsayici;
+        }
+        if (kapsayici instanceof Container container) {
+            for (Component alt : container.getComponents()) {
+                Component bulunan = bilesenIsmineGore(alt, ad);
+                if (bulunan != null) {
+                    return bulunan;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static JButton bilesenButonuBul(Component kapsayici, String metin) {
+        JButton bulunan = bilesenButonuAra(kapsayici, metin);
+        if (bulunan == null) {
+            throw new AssertionError("Arayüz düğmesi bulunamadı: " + metin);
+        }
+        return bulunan;
+    }
+
+    private static JButton bilesenButonuAra(Component kapsayici, String metin) {
+        if (kapsayici instanceof JButton buton
+                && buton.getText() != null
+                && buton.getText().contains(metin)) {
+            return buton;
+        }
+        if (kapsayici instanceof Container container) {
+            for (Component alt : container.getComponents()) {
+                JButton bulunan = bilesenButonuAra(alt, metin);
+                if (bulunan != null) {
+                    return bulunan;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static <T extends Component> T bilesenBul(Component kapsayici, Class<T> tur) {
+        if (tur.isInstance(kapsayici)) {
+            return tur.cast(kapsayici);
+        }
+        if (kapsayici instanceof Container container) {
+            for (Component alt : container.getComponents()) {
+                T bulunan = bilesenBul(alt, tur);
+                if (bulunan != null) {
+                    return bulunan;
+                }
+            }
+        }
+        return null;
     }
 
     private static void telefonCakismasiVeAyrikKargoKayitlariTesti() {
@@ -128,13 +332,13 @@ public class KargoMusteriKaydediciTest {
                 gonderici, siparisAlicisi, "Kitap", gorevli);
         String ikinciTakipNo = kargoServisi.kargoOlustur(
                 gonderici, siparisAlicisi, "Elektronik", gorevli);
+        Konum transferKonumu = new Konum("Elazığ", "Merkez", "Elazığ Merkez Şube");
         kargoServisi.durumVeKonumGuncelle(
                 ilkTakipNo,
-                KargoDurumu.SUBEDE,
-                gorevli.getGorevSubesi(),
-                "Kargo şubede.",
+                KargoDurumu.SUBEDEN_CIKTI,
+                transferKonumu,
+                "Şubeden çıktı.",
                 gorevli);
-
         Kargo ilkKargo = kargoDeposu.bul(ilkTakipNo);
         Kargo ikinciKargo = kargoDeposu.bul(ikinciTakipNo);
         if (ilkTakipNo.equals(ikinciTakipNo)
@@ -166,7 +370,7 @@ public class KargoMusteriKaydediciTest {
                 || !akışMetni.contains("Elazığ")
                 || !akışMetni.contains("→")
                 || !akışMetni.contains("↓")
-                || !akışMetni.contains("KAYIT_ALINDI")
+                || !akışMetni.contains("Şubeden çıktı")
                 || !akışMetni.contains("GÜNCEL AŞAMA")) {
             throw new AssertionError("Kargo aşamaları görsel akışta gösterilmedi.");
         }
@@ -176,6 +380,9 @@ public class KargoMusteriKaydediciTest {
         StringBuilder metin = new StringBuilder();
         if (bilesen instanceof JLabel etiket) {
             metin.append(etiket.getText()).append(' ');
+        }
+        if (bilesen instanceof AbstractButton buton) {
+            metin.append(buton.getText()).append(' ');
         }
         if (bilesen instanceof Container kapsayici) {
             for (Component alt : kapsayici.getComponents()) {
@@ -192,7 +399,9 @@ public class KargoMusteriKaydediciTest {
         KargoServisi kargoServisi = new KargoServisi(
                 kargoDeposu,
                 new HashTakipNoUretici());
-        Konum konum = new Konum("Ankara", "Çankaya", "Merkez");
+        String ankaraSubesi = TurkiyeSubeleri.merkezSubesiniGetir("Ankara");
+        Konum konum = new Konum(
+                "Ankara", TurkiyeSubeleri.ilceyiGetir("Ankara", ankaraSubesi), ankaraSubesi);
         KargoGorevlisi gorevli = new SubeGorevlisi(
                 "Test Görevli",
                 "5557778899",
@@ -203,11 +412,15 @@ public class KargoMusteriKaydediciTest {
                 "1",
                 "Terminal Gönderici",
                 "5551110001",
-                "Gönderici Adresi",
+                Integer.toString(TurkiyeSubeleri.sehirleriGetir().indexOf("Ankara") + 1),
+                Integer.toString(TurkiyeSubeleri.ilceleriGetir("Ankara").indexOf(
+                        TurkiyeSubeleri.ilceyiGetir("Ankara", ankaraSubesi))
+                        + 1),
                 "Terminal Alıcı",
                 "5551110002",
-                "Alıcı Adresi",
-                "Dosya",
+                Integer.toString(TurkiyeSubeleri.sehirleriGetir().indexOf("Ankara") + 1),
+                "1",
+                "0",
                 "0",
                 "");
         KargoPaneliTerminal panel = new KargoPaneliTerminal(
@@ -244,11 +457,59 @@ public class KargoMusteriKaydediciTest {
         }
     }
 
+    private static void terminalSevkHedefiTesti() {
+        Konum cikisKonumu = testGorevlisi().getGorevSubesi();
+        String malatyaSubesi = TurkiyeSubeleri.merkezSubesiniGetir("Malatya");
+        Konum varisKonumu = new Konum(
+                "Malatya", TurkiyeSubeleri.ilceyiGetir("Malatya", malatyaSubesi), malatyaSubesi);
+        BellekKargoDeposu kargoDeposu = new BellekKargoDeposu();
+        KargoServisi kargoServisi = new KargoServisi(
+                kargoDeposu, new HashTakipNoUretici());
+        KargoGorevlisi gorevli = testGorevlisi();
+        String takipNo = kargoServisi.kargoOlustur(
+                new Gonderici("Sevk Göndericisi", "5556660001", "Ankara"),
+                new Alici("Sevk Alıcısı", "5556660002", "Malatya"),
+                Set.of(),
+                varisKonumu,
+                gorevli);
+        String girdiler = String.join(
+                System.lineSeparator(),
+                "2",
+                takipNo,
+                "1",
+                Integer.toString(TurkiyeSubeleri.sehirleriGetir().indexOf("Elazığ") + 1),
+                Integer.toString(TurkiyeSubeleri.ilceleriGetir("Elazığ").indexOf("Merkez") + 1),
+                "0",
+                "");
+        KargoPaneliTerminal panel = new KargoPaneliTerminal(
+                new Scanner(girdiler),
+                kargoServisi,
+                new MusteriServisi(new BellekMusteriDeposu()),
+                gorevli);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        PrintStream originalOut = System.out;
+        try {
+            System.setOut(new PrintStream(output, true, StandardCharsets.UTF_8));
+            panel.calistir();
+        } finally {
+            System.setOut(originalOut);
+        }
+        Kargo kargo = kargoDeposu.bul(takipNo);
+        if (kargo.getGuncelDurum() != KargoDurumu.SUBEDEN_CIKTI
+                || !kargo.getGuncelKonum().getIlce().equals("Merkez")) {
+            throw new AssertionError("Terminal sevk hedefini konum kaydına işlemedi.");
+        }
+    }
+
     private static KargoGorevlisi testGorevlisi() {
         return new SubeGorevlisi(
                 "Test Görevli",
                 "5557778899",
                 "G-1",
-                new Konum("Ankara", "Çankaya", "Merkez"));
+                new Konum(
+                        "Ankara",
+                        TurkiyeSubeleri.ilceyiGetir(
+                                "Ankara", TurkiyeSubeleri.merkezSubesiniGetir("Ankara")),
+                        TurkiyeSubeleri.merkezSubesiniGetir("Ankara")));
     }
 }
