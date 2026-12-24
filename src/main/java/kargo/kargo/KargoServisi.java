@@ -99,6 +99,10 @@ public class KargoServisi implements KargoYonetilebilir, KargoListeleyebilir {
         if (alici == null) {
             throw new IllegalArgumentException("Alıcı boş olamaz.");
         }
+        if (gonderici.getTelefon().equals(alici.getTelefon())) {
+            throw new IllegalArgumentException(
+                    "Gönderici ve alıcı telefon numarası aynı olamaz.");
+        }
         if (gorevli == null) {
             throw new IllegalArgumentException("Görevli boş olamaz.");
         }
