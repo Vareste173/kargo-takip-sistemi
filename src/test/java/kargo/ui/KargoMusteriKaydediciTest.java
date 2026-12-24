@@ -18,6 +18,7 @@ import javax.swing.JButton;
 import javax.swing.JTextField;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
+import javax.swing.JTable;
 
 import kargo.kargo.BellekKargoDeposu;
 import kargo.kargo.Kargo;
@@ -92,7 +93,18 @@ public class KargoMusteriKaydediciTest {
         if (ayniTelefonluAlici == null
                 || musteriServisi.aliciBul("5551112233").orElse(null)
                         != ayniTelefonluAlici) {
-            throw new AssertionError("Gönderici ve alıcı aynı telefonu kullanamadı.");
+            throw new AssertionError("Aynı telefonlu alıcı müşteri deposuna kaydedilemedi.");
+        }
+        try {
+            KargoMusteriKaydedici.telefonlarAyniKontrolEt(
+                    " 5551112233 ",
+                    "5551112233");
+            throw new AssertionError("Aynı telefon numarası kabul edildi.");
+        } catch (IllegalArgumentException e) {
+            if (!"Gönderici ve alıcı telefon numarası aynı olamaz."
+                    .equals(e.getMessage())) {
+                throw new AssertionError("Aynı telefon hatası beklenen mesajı vermedi.");
+            }
         }
 
         Konum konum = new Konum("Ankara", "Çankaya", "Merkez");
@@ -103,6 +115,21 @@ public class KargoMusteriKaydediciTest {
                 konum);
         BellekKargoDeposu kargoDeposu = new BellekKargoDeposu();
         KargoServisi kargoServisi = new KargoServisi(kargoDeposu, new HashTakipNoUretici());
+        try {
+            kargoServisi.kargoOlustur(
+                    gonderici,
+                    ayniTelefonluAlici,
+                    gorevli);
+            throw new AssertionError("Aynı telefonlu gönderici ve alıcıyla kargo oluşturuldu.");
+        } catch (IllegalArgumentException e) {
+            if (!"Gönderici ve alıcı telefon numarası aynı olamaz."
+                    .equals(e.getMessage())) {
+                throw new AssertionError("Kargo oluşturma hatası beklenen mesajı vermedi.");
+            }
+        }
+        if (!kargoServisi.tumKargalariGetir().isEmpty()) {
+            throw new AssertionError("Aynı telefonlu gönderici ve alıcıyla kargo kaydedildi.");
+        }
         String takipNo = kargoServisi.kargoOlustur(gonderici, alici, gorevli);
         Kargo kargo = kargoDeposu.bul(takipNo);
         if (kargo == null || kargo.getGonderici() != gonderici || kargo.getAlici() != alici) {
@@ -126,6 +153,7 @@ public class KargoMusteriKaydediciTest {
         musteriTelefonuylaGonderilenVeAlinanKargolarTesti();
         hedefIlSecimiSubeleriFiltrelerTesti();
         telefonCakismasiVeAyrikKargoKayitlariTesti();
+        subeBazliKargoKayitListesiTesti();
         terminalPaneliKayitTesti();
         terminalSevkHedefiTesti();
 
@@ -373,6 +401,58 @@ public class KargoMusteriKaydediciTest {
                 || !akışMetni.contains("Şubeden çıktı")
                 || !akışMetni.contains("GÜNCEL AŞAMA")) {
             throw new AssertionError("Kargo aşamaları görsel akışta gösterilmedi.");
+        }
+    }
+
+    private static void subeBazliKargoKayitListesiTesti() {
+        BellekKargoDeposu kargoDeposu = new BellekKargoDeposu();
+        KargoServisi kargoServisi = new KargoServisi(
+                kargoDeposu, new HashTakipNoUretici());
+        KargoGorevlisi altindagGorevlisi = new SubeGorevlisi(
+                "Altındağ Görevlisi",
+                "5551110001",
+                "ALTINDAG-1",
+                new Konum("Ankara", "Altındağ", "Ankara Altındağ Şube"));
+        KargoGorevlisi cayankayaGorevlisi = new SubeGorevlisi(
+                "Çankaya Görevlisi",
+                "5551110002",
+                "CANKAYA-1",
+                new Konum("Ankara", "Çankaya", "Ankara Çankaya Şube"));
+
+        String takipNo = kargoServisi.kargoOlustur(
+                new Gonderici("Şube Test Gönderici", "5551110003", "Ankara"),
+                new Alici("Şube Test Alıcı", "5551110004", "Ankara"),
+                altindagGorevlisi);
+
+        JTable altindagTablosu = bilesenBul(
+                new KargoKayitPaneli(kargoServisi, altindagGorevlisi),
+                JTable.class);
+        JTable cayankayaTablosu = bilesenBul(
+                new KargoKayitPaneli(kargoServisi, cayankayaGorevlisi),
+                JTable.class);
+        if (altindagTablosu.getRowCount() != 1
+                || cayankayaTablosu.getRowCount() != 0) {
+            throw new AssertionError(
+                    "Kargo kaydı yalnızca güncel şube görevlisine gösterilmedi.");
+        }
+
+        kargoServisi.durumVeKonumGuncelle(
+                takipNo,
+                KargoDurumu.SUBEDEN_CIKTI,
+                cayankayaGorevlisi.getGorevSubesi(),
+                "Çankaya şubesine sevk edildi.",
+                altindagGorevlisi);
+
+        altindagTablosu = bilesenBul(
+                new KargoKayitPaneli(kargoServisi, altindagGorevlisi),
+                JTable.class);
+        cayankayaTablosu = bilesenBul(
+                new KargoKayitPaneli(kargoServisi, cayankayaGorevlisi),
+                JTable.class);
+        if (altindagTablosu.getRowCount() != 0
+                || cayankayaTablosu.getRowCount() != 1) {
+            throw new AssertionError(
+                    "Sevk edilen kargo eski şube ekranından çıkıp yeni şube ekranında görünmedi.");
         }
     }
 

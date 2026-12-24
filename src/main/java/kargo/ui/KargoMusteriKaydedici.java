@@ -15,6 +15,20 @@ final class KargoMusteriKaydedici {
         this.musteriYonetimi = musteriYonetimi;
     }
 
+    static void telefonlarAyniKontrolEt(
+            String gondericiTelefon,
+            String aliciTelefon) {
+        String temizGondericiTelefon =
+                gondericiTelefon == null ? null : gondericiTelefon.trim();
+        String temizAliciTelefon =
+                aliciTelefon == null ? null : aliciTelefon.trim();
+        if (temizGondericiTelefon != null
+                && temizGondericiTelefon.equals(temizAliciTelefon)) {
+            throw new IllegalArgumentException(
+                    "Gönderici ve alıcı telefon numarası aynı olamaz.");
+        }
+    }
+
     Gonderici gondericiBulVeyaEkle(String adSoyad, String telefon, String adres) {
         String temizTelefon = telefon == null ? null : telefon.trim();
         Gonderici kayitli = musteriYonetimi.gondericiBul(temizTelefon).orElse(null);

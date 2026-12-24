@@ -102,7 +102,7 @@ public class KargoPaneli extends JPanel {
         this.musteriKaydedici = new KargoMusteriKaydedici(musteriYonetimi);
         this.gorevli = gorevli;
         this.gorevliHesapDeposu = gorevliHesapDeposu;
-        this.kargoKayitPaneli = new KargoKayitPaneli(kargoListeleyici);
+        this.kargoKayitPaneli = new KargoKayitPaneli(kargoListeleyici, gorevli);
 
         hedefSehir.setName("hedef-sehir");
         hedefSube.setName("hedef-sube");
@@ -221,6 +221,9 @@ public class KargoPaneli extends JPanel {
                     || aliciTelefon.getText().isBlank()) {
                 throw new IllegalArgumentException("Gönderici ve alıcı bilgileri boş bırakılamaz.");
             }
+            KargoMusteriKaydedici.telefonlarAyniKontrolEt(
+                    gondericiTelefon.getText(),
+                    aliciTelefon.getText());
             String gondericiSehirDegeri = (String) gondericiSehir.getSelectedItem();
             String gondericiIlceDegeri = (String) gondericiIlce.getSelectedItem();
             String aliciSehirDegeri = (String) aliciSehir.getSelectedItem();

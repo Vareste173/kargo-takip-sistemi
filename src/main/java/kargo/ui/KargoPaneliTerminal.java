@@ -103,6 +103,9 @@ public class KargoPaneliTerminal {
                     || aliciTelefon.isBlank()) {
                 throw new IllegalArgumentException("Gönderici ve alıcı bilgileri boş bırakılamaz.");
             }
+            KargoMusteriKaydedici.telefonlarAyniKontrolEt(
+                    gondericiTelefon,
+                    aliciTelefon);
             Gonderici gonderici = musteriKaydedici.gondericiBulVeyaEkle(
                     gondericiAdi, gondericiTelefon, gondericiAdres);
             Alici alici = musteriKaydedici.aliciBulVeyaEkle(

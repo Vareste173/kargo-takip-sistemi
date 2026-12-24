@@ -17,9 +17,11 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 
 import kargo.kargo.Kargo;
+import kargo.kargo.KargoGorevlisi;
 import kargo.kargo.KargoHareketi;
 import kargo.kargo.KargoListeleyebilir;
 import kargo.kargo.KargoOzelligi;
+import kargo.kargo.Konum;
 
 public class KargoKayitPaneli extends JPanel {
 
@@ -31,6 +33,7 @@ public class KargoKayitPaneli extends JPanel {
     };
 
     private final KargoListeleyebilir kargoYonetimi;
+    private final KargoGorevlisi gorevli;
     private final DefaultTableModel model = new DefaultTableModel(SUTUNLAR, 0) {
         private static final long serialVersionUID = 1L;
 
@@ -49,11 +52,17 @@ public class KargoKayitPaneli extends JPanel {
             new TableRowSorter<>(model);
     private final JTextField arama = new JTextField(22);
 
-    public KargoKayitPaneli(KargoListeleyebilir kargoYonetimi) {
+    public KargoKayitPaneli(
+            KargoListeleyebilir kargoYonetimi,
+            KargoGorevlisi gorevli) {
         if (kargoYonetimi == null) {
             throw new IllegalArgumentException("Kargo yönetimi boş olamaz.");
         }
+        if (gorevli == null) {
+            throw new IllegalArgumentException("Görevli boş olamaz.");
+        }
         this.kargoYonetimi = kargoYonetimi;
+        this.gorevli = gorevli;
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -99,6 +108,9 @@ public class KargoKayitPaneli extends JPanel {
         List<Kargo> kargolar = kargoYonetimi.tumKargalariGetir();
         model.setRowCount(0);
         for (Kargo kargo : kargolar) {
+            if (!ayniSube(kargo.getGuncelKonum(), gorevli.getGorevSubesi())) {
+                continue;
+            }
             List<KargoHareketi> hareketler = kargo.getHareketler();
             KargoHareketi sonHareket = hareketler.get(hareketler.size() - 1);
             model.addRow(new Object[] {
@@ -120,6 +132,12 @@ public class KargoKayitPaneli extends JPanel {
             });
         }
         filtrele();
+    }
+
+    private static boolean ayniSube(Konum birinci, Konum ikinci) {
+        return birinci.getSehir().equals(ikinci.getSehir())
+                && birinci.getIlce().equals(ikinci.getIlce())
+                && birinci.getSubeAdi().equals(ikinci.getSubeAdi());
     }
 
     private void filtrele() {
